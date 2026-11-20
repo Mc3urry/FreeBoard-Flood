@@ -1,7 +1,6 @@
 # Demo
 
-The demo script (run of show, numbers to quote, fallbacks, likely questions) is the
-"FreeBoard Demo Script" doc. This folder holds what it uses:
+Figures, pre-run results and the figure script for the demo:
 
 | Path | What |
 |---|---|
