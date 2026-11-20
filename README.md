@@ -178,5 +178,3 @@ All public US government data, downloaded by Download National Data or supplied 
   help-file layout that `arcgis/write_help_xml.py` writes.
 * **Esri ArcGIS Pro** documentation on Python toolboxes, and the **QGIS** PyQGIS Processing
   documentation, for the two front ends.
-* FreeBoard generalizes the method of the author's earlier White Rock Creek (Dallas, TX) flood
-  exposure analysis, whose published tables are the regression test in `tests/`.
