@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xml:lang="en">
+  <Esri>
+    <CreaDate>20261120</CreaDate>
+    <CreaTime>12412600</CreaTime>
+    <ArcGISFormat>1.0</ArcGISFormat>
+    <SyncOnce>TRUE</SyncOnce>
+    <ModDate>20261120</ModDate>
+    <ModTime>12412600</ModTime>
+  </Esri>
+  <tool name="RunAssessment" displayname="Run Flood Risk Assessment" toolboxalias="freeboard" xmlns="">
+    <parameters>
+      <param name="study_area" displayname="Study area boundary" type="Required" direction="Input" datatype="Feature Layer" expression="study_area">
+        <dialogReference>&lt;p&gt;The area to assess, usually a watershed (for example a HUC-12 from the USGS Watershed Boundary Dataset) or a city limit. Polygon layer. If it has several polygons they are merged into one, and slivers smaller than 0.1% of the total area are dropped with a warning.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The area to assess, usually a watershed (for example a HUC-12 from the USGS Watershed Boundary Dataset) or a city limit. Polygon layer. If it has several polygons they are merged into one, and slivers smaller than 0.1% of the total area are dropped with a warning.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="flood_input" displayname="Flood input type" type="Required" direction="Input" datatype="String" expression="flood_input">
+        <dialogReference>&lt;p&gt;How the floods are described. Depth rasters: grids of water depth, such as HEC-RAS RAS Mapper depth exports; cells at least as deep as the minimum depth count as flooded. Flood extent polygons: the flooded area already drawn as polygons, such as a HEC-RAS inundation boundary (no depth, so no dollar loss). FEMA flood zones: the flood hazard zones layer of a FEMA flood map; the 1% zones become the 100-yr event and the 0.2% zones the 500-yr event. HEC-RAS plan results: computed 2D plans (ProjectName.pNN.hdf) read directly, with no RAS Mapper export.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;How the floods are described. Depth rasters: grids of water depth, such as HEC-RAS RAS Mapper depth exports; cells at least as deep as the minimum depth count as flooded. Flood extent polygons: the flooded area already drawn as polygons, such as a HEC-RAS inundation boundary (no depth, so no dollar loss). FEMA flood zones: the flood hazard zones layer of a FEMA flood map; the 1% zones become the 100-yr event and the 0.2% zones the 500-yr event. HEC-RAS plan results: computed 2D plans (ProjectName.pNN.hdf) read directly, with no RAS Mapper export.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="events_rasters" displayname="Flood events (depth rasters)" type="Optional" direction="Input" datatype="Value Table" expression="events_rasters">
+        <dialogReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 50, 100 or 500; must be more than 1 (100 = a 1% chance each year). Depth raster: that event's depth grid. Event name (optional): used in output field names; leave blank for names like 100yr. Rows can be in any order; FreeBoard sorts them from most to least frequent.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 50, 100 or 500; must be more than 1 (100 = a 1% chance each year). Depth raster: that event's depth grid. Event name (optional): used in output field names; leave blank for names like 100yr. Rows can be in any order; FreeBoard sorts them from most to least frequent.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="events_extents" displayname="Flood events (extent polygons)" type="Optional" direction="Input" datatype="Value Table" expression="events_extents">
+        <dialogReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 50, 100 or 500; must be more than 1. Flood extent: a polygon layer of that event's flooded area; overlapping polygons are fine, overlaps are counted once. Event name (optional): leave blank for names like 100yr. Rows can be in any order.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 50, 100 or 500; must be more than 1. Flood extent: a polygon layer of that event's flooded area; overlapping polygons are fine, overlaps are counted once. Event name (optional): leave blank for names like 100yr. Rows can be in any order.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="events_hecras" displayname="Flood events (HEC-RAS plans)" type="Optional" direction="Input" datatype="Value Table" expression="events_hecras">
+        <dialogReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 100 or 500. Plan results: the computed plan's results file, ProjectName.pNN.hdf, from HEC-RAS 6 or later (one plan per event); its 2D flow areas are read, 1D reaches are not. Event name (optional): leave blank for names like 100yr. FreeBoard builds a depth grid from each plan's maximum water surface the way RAS Mapper draws a sloping surface (Sloping, Cell Corners), so the results match a RAS Mapper depth export of the same plan and terrain.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;One row per flood event. Return period: average years between floods this large, such as 10, 100 or 500. Plan results: the computed plan's results file, ProjectName.pNN.hdf, from HEC-RAS 6 or later (one plan per event); its 2D flow areas are read, 1D reaches are not. Event name (optional): leave blank for names like 100yr. FreeBoard builds a depth grid from each plan's maximum water surface the way RAS Mapper draws a sloping surface (Sloping, Cell Corners), so the results match a RAS Mapper depth export of the same plan and terrain.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="fema_zones" displayname="FEMA flood zones (S_FLD_HAZ_AR)" type="Optional" direction="Input" datatype="Feature Layer" expression="fema_zones">
+        <dialogReference>&lt;p&gt;The flood hazard zones layer (S_FLD_HAZ_AR) of a FEMA flood map, from the FEMA Map Service Center or Download National Data. Zones A, AE, AH, AO and V make up the 100-yr (1%) event; those plus the shaded X zones (0.2%) make up the 500-yr event. Depth for dollar loss comes from each zone's base flood elevation (STATIC_BFE) minus the ground elevation, or from the zone's depth in AO zones.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The flood hazard zones layer (S_FLD_HAZ_AR) of a FEMA flood map, from the FEMA Map Service Center or Download National Data. Zones A, AE, AH, AO and V make up the 100-yr (1%) event; those plus the shaded X zones (0.2%) make up the 500-yr event. Depth for dollar loss comes from each zone's base flood elevation (STATIC_BFE) minus the ground elevation, or from the zone's depth in AO zones.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="fema_wse" displayname="FEMA cross-sections / BFE lines (optional)" type="Optional" direction="Input" datatype="Feature Layer" expression="fema_wse">
+        <dialogReference>&lt;p&gt;Optional but needed for dollar loss along streams: FEMA cross-sections (S_XS, with the 1% water surface in WSEL_REG) and/or base flood elevation lines (S_BFE, ELEV), or the fema_wse_lines layer from Download National Data. Most riverine AE zones carry no single flood elevation, so the 1% water surface at each building is interpolated between the two nearest lines crossing the same floodplain, weighted by distance.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Optional but needed for dollar loss along streams: FEMA cross-sections (S_XS, with the 1% water surface in WSEL_REG) and/or base flood elevation lines (S_BFE, ELEV), or the fema_wse_lines layer from Download National Data. Most riverine AE zones carry no single flood elevation, so the 1% water surface at each building is interpolated between the two nearest lines crossing the same floodplain, weighted by distance.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="ground_dem" displayname="Ground elevation raster (optional)" type="Optional" direction="Input" datatype="Raster Layer" expression="ground_dem">
+        <dialogReference>&lt;p&gt;Optional. A DEM used for ground elevation under each building when working out depth in FEMA zones (depth = base flood elevation - ground). Leave blank to use the buildings' own ground elevation field, such as NSI GROUND_ELV. Should be in NAVD 88, like FEMA's elevations. For HEC-RAS plans: the model's own terrain raster (the .tif in its Terrain folder) gives the same depths as RAS Mapper; leave blank to download USGS 3DEP elevation for the model's area.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Optional. A DEM used for ground elevation under each building when working out depth in FEMA zones (depth = base flood elevation - ground). Leave blank to use the buildings' own ground elevation field, such as NSI GROUND_ELV. Should be in NAVD 88, like FEMA's elevations. For HEC-RAS plans: the model's own terrain raster (the .tif in its Terrain folder) gives the same depths as RAS Mapper; leave blank to download USGS 3DEP elevation for the model's area.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="ground_units" displayname="Ground elevation units" type="Optional" direction="Input" datatype="String" expression="ground_units">
+        <dialogReference>&lt;p&gt;The units of the ground elevation raster's values. USGS 3DEP DEMs are in meters; HEC-RAS terrain in a US-units project is usually in feet. When FreeBoard downloads 3DEP itself it sets this for you.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The units of the ground elevation raster's values. USGS 3DEP DEMs are in meters; HEC-RAS terrain in a US-units project is usually in feet. When FreeBoard downloads 3DEP itself it sets this for you.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="hecras_crs" displayname="HEC-RAS model coordinate system (only if the plan doesn't record one)" type="Optional" direction="Input" datatype="Coordinate System" expression="hecras_crs">
+        <dialogReference>&lt;p&gt;Only needed when the plan file doesn't record its coordinate system (RAS Mapper projection not set) and no ground elevation raster is given. Otherwise FreeBoard reads it from the plan file, the project's .rasmap file, or the ground elevation raster.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Only needed when the plan file doesn't record its coordinate system (RAS Mapper projection not set) and no ground elevation raster is given. Otherwise FreeBoard reads it from the plan file, the project's .rasmap file, or the ground elevation raster.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="depth_units" displayname="Depth units" type="Optional" direction="Input" datatype="String" expression="depth_units">
+        <dialogReference>&lt;p&gt;The units of the depth rasters' cell values. HEC-RAS projects set up in US units write feet; SI projects write meters. FreeBoard warns if the deepest cell is over 150 ft, a sign the units are wrong. Not used for extent polygons.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The units of the depth rasters' cell values. HEC-RAS projects set up in US units write feet; SI projects write meters. FreeBoard warns if the deepest cell is over 150 ft, a sign the units are wrong. Not used for extent polygons.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="min_depth_ft" displayname="Minimum depth counted as flooded (ft)" type="Optional" direction="Input" datatype="Double" expression="min_depth_ft">
+        <dialogReference>&lt;p&gt;Water shallower than this is not counted as flooded. Always in feet, even when the rasters are in meters. 1 ft (the default) leaves out the thin sheet of water at a flood's edge; use 0 to count any wet cell. Used for depth rasters and HEC-RAS plans.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Water shallower than this is not counted as flooded. Always in feet, even when the rasters are in meters. 1 ft (the default) leaves out the thin sheet of water at a flood's edge; use 0 to count any wet cell. Used for depth rasters and HEC-RAS plans.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="buildings" displayname="Buildings (points)" type="Optional" direction="Input" datatype="Feature Layer" expression="buildings">
+        <dialogReference>&lt;p&gt;Building locations as points. A building is exposed if it falls in the flooded area. For dollar loss the layer also needs a structure value field (VAL_STRUCT), and ideally contents value (VAL_CONT), occupancy type (OCCTYPE), foundation height in feet (FOUND_HT) and stories (NUM_STORY): the USACE National Structure Inventory (NSI) has all of them, and Download National Data gets it. Footprints can be converted to points first.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Building locations as points. A building is exposed if it falls in the flooded area. For dollar loss the layer also needs a structure value field (VAL_STRUCT), and ideally contents value (VAL_CONT), occupancy type (OCCTYPE), foundation height in feet (FOUND_HT) and stories (NUM_STORY): the USACE National Structure Inventory (NSI) has all of them, and Download National Data gets it. Footprints can be converted to points first.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="block_groups" displayname="Census block groups" type="Optional" direction="Input" datatype="Feature Layer" expression="block_groups">
+        <dialogReference>&lt;p&gt;Block group polygons with a population field. People exposed are estimated by areal weighting: a block group's population times the share of its area that floods. Block groups that cross the study area boundary are kept whole. If a housing-units field is present (HU_TOTAL or B25001_001E) housing units are reported too. Source: Census TIGER/Line block groups joined to ACS table B01003.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Block group polygons with a population field. People exposed are estimated by areal weighting: a block group's population times the share of its area that floods. Block groups that cross the study area boundary are kept whole. If a housing-units field is present (HU_TOTAL or B25001_001E) housing units are reported too. Source: Census TIGER/Line block groups joined to ACS table B01003.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="population_field" displayname="Population field (leave blank to detect)" type="Optional" direction="Input" datatype="Field" expression="population_field">
+        <dialogReference>&lt;p&gt;The block groups' total-population field. Leave blank and FreeBoard looks for POP_TOTAL, B01003_001E, TOTAL_POP, TOTPOP, POP2020, POPULATION or POP (any capitalization).&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The block groups' total-population field. Leave blank and FreeBoard looks for POP_TOTAL, B01003_001E, TOTAL_POP, TOTPOP, POP2020, POPULATION or POP (any capitalization).&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="roads" displayname="Roads" type="Optional" direction="Input" datatype="Feature Layer" expression="roads">
+        <dialogReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="hospitals" displayname="Hospitals" type="Optional" direction="Input" datatype="Feature Layer" expression="hospitals">
+        <dialogReference>&lt;p&gt;Hospital points. Reports how many are in each event's flooded area, with names (from a NAME or FAC_NAME field) in facilities.csv, and are the destinations for hospital access. Include hospitals just outside the study area so routes there count. Source: HIFLD Hospitals.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Hospital points. Reports how many are in each event's flooded area, with names (from a NAME or FAC_NAME field) in facilities.csv, and are the destinations for hospital access. Include hospitals just outside the study area so routes there count. Source: HIFLD Hospitals.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="schools" displayname="Schools" type="Optional" direction="Input" datatype="Feature Layer" expression="schools">
+        <dialogReference>&lt;p&gt;School points. Reports how many are in each event's flooded area, with names in facilities.csv. Source: HIFLD or NCES public and private schools.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;School points. Reports how many are in each event's flooded area, with names in facilities.csv. Source: HIFLD or NCES public and private schools.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="run_loss" displayname="Estimate dollar loss" type="Optional" direction="Input" datatype="Boolean" expression="run_loss">
+        <dialogReference>&lt;p&gt;Damage to each building's structure and contents in each event, from the water depth above its first floor and USACE depth-damage curves for its occupancy type, and the expected annual loss (EAL) across events. Needs water depth and building values.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Damage to each building's structure and contents in each event, from the water depth above its first floor and USACE depth-damage curves for its occupancy type, and the expected annual loss (EAL) across events. Needs water depth and building values.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="run_access" displayname="Analyze hospital access" type="Optional" direction="Input" datatype="Boolean" expression="run_access">
+        <dialogReference>&lt;p&gt;For each event, which buildings lose every dry road route to an open hospital, how many people that is, and how much longer the trip gets for everyone else. Flooded roads are closed and flooded hospitals are treated as closed. Needs roads and hospitals.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;For each event, which buildings lose every dry road route to an open hospital, how many people that is, and how much longer the trip gets for everyone else. Flooded roads are closed and flooded hospitals are treated as closed. Needs roads and hospitals.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="buffer_mi" displayname="Road network reach beyond the study area (mi)" type="Optional" direction="Input" datatype="Double" expression="buffer_mi">
+        <dialogReference>&lt;p&gt;How far past the study area boundary roads and hospitals are used for routing, in miles. Residents often drive out of a watershed to reach a hospital; 3 miles is the default.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;How far past the study area boundary roads and hospitals are used for routing, in miles. Residents often drive out of a watershed to reach a hospital; 3 miles is the default.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="min_closure_ft" displayname="Road closure length (ft of a block under water)" type="Optional" direction="Input" datatype="Double" expression="min_closure_ft">
+        <dialogReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number: try 0, 100 and 200 and report the range. 0 closes a road at any water.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number: try 0, 100 and 200 and report the range. 0 closes a road at any water.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="output_crs" displayname="Working coordinate system (blank = local UTM zone)" type="Optional" direction="Input" datatype="Coordinate System" expression="output_crs">
+        <dialogReference>&lt;p&gt;The coordinate system for measuring areas and lengths and for the output layers. Leave blank to use the UTM zone at the study area's center, which is accurate anywhere in the US. Pick a projected system (such as a State Plane zone) only to match other work; latitude/longitude systems are rejected.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The coordinate system for measuring areas and lengths and for the output layers. Leave blank to use the UTM zone at the study area's center, which is accurate anywhere in the US. Pick a projected system (such as a State Plane zone) only to match other work; latitude/longitude systems are rejected.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="output_gpkg" displayname="Output GeoPackage" type="Required" direction="Output" datatype="File" expression="output_gpkg">
+        <dialogReference>&lt;p&gt;The .gpkg file for the results. To rerun with the same name, first remove the previous run's layers from the map: a GeoPackage that's open in the map can't be replaced. Contents: study area, flood extents, and each exposure layer with its FB_ fields, plus buildings_long (one row per building per event) for dashboards. summary_by_event.csv and facilities.csv go in a folder named &amp;lt;output name&amp;gt;_tables beside it. The file opens in both ArcGIS Pro and QGIS.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The .gpkg file for the results. To rerun with the same name, first remove the previous run's layers from the map: a GeoPackage that's open in the map can't be replaced. Contents: study area, flood extents, and each exposure layer with its FB_ fields, plus buildings_long (one row per building per event) for dashboards. summary_by_event.csv and facilities.csv go in a folder named &amp;lt;output name&amp;gt;_tables beside it. The file opens in both ArcGIS Pro and QGIS.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="add_to_map" displayname="Add results to the map" type="Optional" direction="Input" datatype="Boolean" expression="add_to_map">
+        <dialogReference>&lt;p&gt;Adds the flood extents and exposure layers to the current map when the run finishes.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Adds the flood extents and exposure layers to the current map when the run finishes.&lt;/p&gt;</pythonReference>
+      </param>
+    </parameters>
+    <summary>&lt;p&gt;Counts the buildings, people, road miles and critical facilities in each flood event's floodplain, estimates dollar loss and expected annual loss, and finds who loses a dry road route to a hospital, for any US study area. Map layers and summary tables go to one GeoPackage.&lt;/p&gt;</summary>
+    <usage>&lt;p&gt;Every input can be in any coordinate system. FreeBoard reprojects everything to the local UTM zone, so areas and lengths are accurate anywhere in the US.&lt;/p&gt;&lt;p&gt;Only the study area, the flood events and the output are required. Leave out any exposure layer you don't have, and its part of the report is skipped.&lt;/p&gt;&lt;p&gt;Dollar loss needs water depth (depth rasters, HEC-RAS plans, or FEMA zones with base flood elevations) and buildings with values, such as NSI buildings from Download National Data. Hospital access needs roads and hospitals.&lt;/p&gt;&lt;p&gt;Fields FreeBoard adds all start with FB_. FB_RANK is the most frequent event that floods a feature (1 = the most frequent event, 0 = not flooded), so one filter drives a map or dashboard.&lt;/p&gt;&lt;p&gt;To check an install, run the tool on sample_data/synthetic/ and compare with sample_data/README.md.&lt;/p&gt;</usage>
+  </tool>
+  <dataIdInfo>
+    <idCitation><resTitle>Run Flood Risk Assessment</resTitle></idCitation>
+    <idAbs>&lt;p&gt;Counts the buildings, people, road miles and critical facilities in each flood event's floodplain, estimates dollar loss and expected annual loss, and finds who loses a dry road route to a hospital, for any US study area. Map layers and summary tables go to one GeoPackage.&lt;/p&gt;</idAbs>
+    <searchKeys>
+      <keyword>flood</keyword><keyword>exposure</keyword><keyword>floodplain</keyword>
+      <keyword>HEC-RAS</keyword><keyword>FEMA</keyword><keyword>risk</keyword>
+    </searchKeys>
+  </dataIdInfo>
+  <distInfo><distributor><distorFormat><formatName>ArcToolbox Tool</formatName></distorFormat></distributor></distInfo>
+  <mdHrLv><ScopeCd value="005"/></mdHrLv>
+</metadata>

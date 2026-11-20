@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xml:lang="en">
+  <Esri>
+    <CreaDate>20261120</CreaDate>
+    <CreaTime>12412600</CreaTime>
+    <ArcGISFormat>1.0</ArcGISFormat>
+    <SyncOnce>TRUE</SyncOnce>
+    <ModDate>20261120</ModDate>
+    <ModTime>12412600</ModTime>
+  </Esri>
+  <tool name="DownloadNationalData" displayname="Download National Data" toolboxalias="freeboard" xmlns="">
+    <parameters>
+      <param name="dl_study_area" displayname="Study area boundary" type="Optional" direction="Input" datatype="Feature Layer" expression="dl_study_area">
+        <dialogReference>&lt;p&gt;The area to download data for: any polygon layer. Leave blank and type HUC-12 codes instead to use USGS watershed boundaries.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The area to download data for: any polygon layer. Leave blank and type HUC-12 codes instead to use USGS watershed boundaries.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="dl_huc12" displayname="Or HUC-12 watershed code(s)" type="Optional" direction="Input" datatype="String" expression="dl_huc12">
+        <dialogReference>&lt;p&gt;One or more 12-digit HUC-12 codes, separated by commas, for example 030501030102 (Little Sugar Creek, Charlotte). The watersheds are merged into one study area. Used when no study area layer is given.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;One or more 12-digit HUC-12 codes, separated by commas, for example 030501030102 (Little Sugar Creek, Charlotte). The watersheds are merged into one study area. Used when no study area layer is given.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="dl_datasets" displayname="Datasets" type="Required" direction="Input" datatype="String" expression="dl_datasets">
+        <dialogReference>&lt;p&gt;Which layers to download. Buildings: USACE National Structure Inventory, with values, occupancy and foundation heights for dollar loss. FEMA flood zones: National Flood Hazard Layer 1% and 0.2% zones. Block groups: 2020 Census population and housing units. Roads: Census TIGER/Line roads cars can use. Hospitals: open general acute care, critical access and children's hospitals (HIFLD). Schools: NCES public and private schools.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Which layers to download. Buildings: USACE National Structure Inventory, with values, occupancy and foundation heights for dollar loss. FEMA flood zones: National Flood Hazard Layer 1% and 0.2% zones. Block groups: 2020 Census population and housing units. Roads: Census TIGER/Line roads cars can use. Hospitals: open general acute care, critical access and children's hospitals (HIFLD). Schools: NCES public and private schools.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="dl_buffer_mi" displayname="Roads and hospitals reach beyond the study area (mi)" type="Optional" direction="Input" datatype="Double" expression="dl_buffer_mi">
+        <dialogReference>&lt;p&gt;Roads, hospitals and flood zones are downloaded this far past the boundary (miles), so hospital access can route to hospitals just outside it.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Roads, hospitals and flood zones are downloaded this far past the boundary (miles), so hospital access can route to hospitals just outside it.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="dl_output" displayname="Output GeoPackage" type="Required" direction="Output" datatype="File" expression="dl_output">
+        <dialogReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, hospitals and schools.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, hospitals and schools.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="dl_add_to_map" displayname="Add the layers to the map" type="Optional" direction="Input" datatype="Boolean" expression="dl_add_to_map">
+        <dialogReference>&lt;p&gt;Adds the downloaded layers to the current map when the download finishes.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Adds the downloaded layers to the current map when the download finishes.&lt;/p&gt;</pythonReference>
+      </param>
+    </parameters>
+    <summary>&lt;p&gt;Downloads the national datasets FreeBoard needs for any US study area: USACE National Structure Inventory buildings, FEMA flood zones, 2020 Census block groups, roads, hospitals and schools, into one GeoPackage ready for Run Flood Risk Assessment.&lt;/p&gt;</summary>
+    <usage>&lt;p&gt;Give either a study area layer or one or more HUC-12 watershed codes (find them in the USGS National Map viewer, Watershed Boundary Dataset).&lt;/p&gt;&lt;p&gt;Needs an internet connection. A watershed of about 50 square miles takes 5 to 15 minutes, most of it FEMA flood zones and buildings.&lt;/p&gt;&lt;p&gt;Every source is a public US government service: USACE NSI, FEMA National Flood Hazard Layer, Census TIGERweb, HIFLD hospitals and NCES schools.&lt;/p&gt;</usage>
+  </tool>
+  <dataIdInfo>
+    <idCitation><resTitle>Download National Data</resTitle></idCitation>
+    <idAbs>&lt;p&gt;Downloads the national datasets FreeBoard needs for any US study area: USACE National Structure Inventory buildings, FEMA flood zones, 2020 Census block groups, roads, hospitals and schools, into one GeoPackage ready for Run Flood Risk Assessment.&lt;/p&gt;</idAbs>
+    <searchKeys>
+      <keyword>flood</keyword><keyword>exposure</keyword><keyword>floodplain</keyword>
+      <keyword>HEC-RAS</keyword><keyword>FEMA</keyword><keyword>risk</keyword>
+    </searchKeys>
+  </dataIdInfo>
+  <distInfo><distributor><distorFormat><formatName>ArcToolbox Tool</formatName></distorFormat></distributor></distInfo>
+  <mdHrLv><ScopeCd value="005"/></mdHrLv>
+</metadata>

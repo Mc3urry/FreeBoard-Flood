@@ -1,0 +1,37 @@
+{
+  "study_area": {
+    "path": "../sample_data/synthetic/synthetic.gpkg",
+    "layer": "watershed"
+  },
+  "crs": "auto",
+  "flood": {
+    "fema_zones": {
+      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "layer": "fema_zones"
+    }
+  },
+  "layers": {
+    "buildings": {
+      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "layer": "buildings"
+    },
+    "block_groups": {
+      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "layer": "block_groups"
+    },
+    "roads": {
+      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "layer": "roads"
+    },
+    "facilities": {
+      "Hospitals": {
+        "path": "../sample_data/synthetic/synthetic.gpkg",
+        "layer": "hospitals"
+      }
+    }
+  },
+  "output": {
+    "gpkg": "../outputs/synthetic_fema.gpkg",
+    "overwrite": true
+  }
+}

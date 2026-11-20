@@ -1,0 +1,79 @@
+{
+  "study_area": {
+    "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+    "layer": "FC_Watershed_Boundary"
+  },
+  "crs": "auto",
+  "flood": {
+    "events": [
+      {
+        "name": "10yr",
+        "return_period": 10,
+        "source": {
+          "path": "../sample_data/white_rock_creek/wrc_flood_extents_10_50yr.gpkg",
+          "layer": "FloodExtent_10yr"
+        }
+      },
+      {
+        "name": "50yr",
+        "return_period": 50,
+        "source": {
+          "path": "../sample_data/white_rock_creek/wrc_flood_extents_10_50yr.gpkg",
+          "layer": "FloodExtent_50yr"
+        }
+      },
+      {
+        "name": "100yr",
+        "return_period": 100,
+        "source": {
+          "path": "../sample_data/white_rock_creek/wrc_flood_extents_100_500yr.gpkg",
+          "layer": "FloodExtent_100yr"
+        }
+      },
+      {
+        "name": "500yr",
+        "return_period": 500,
+        "source": {
+          "path": "../sample_data/white_rock_creek/wrc_flood_extents_100_500yr.gpkg",
+          "layer": "FloodExtent_500yr"
+        }
+      }
+    ]
+  },
+  "layers": {
+    "buildings": {
+      "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+      "layer": "FC_Buildings_WS"
+    },
+    "block_groups": {
+      "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+      "layer": "FC_BlockGroups_WS"
+    },
+    "roads": {
+      "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+      "layer": "FC_Roads_WS"
+    },
+    "facilities": {
+      "Hospitals": {
+        "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+        "layer": "FC_Hospitals_WS"
+      },
+      "Schools": {
+        "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+        "layer": "FC_Schools_WS"
+      },
+      "FireStations": {
+        "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+        "layer": "FC_FireStations_WS"
+      },
+      "PoliceStations": {
+        "path": "../sample_data/white_rock_creek/wrc_base_layers.gpkg",
+        "layer": "FC_PoliceStations_WS"
+      }
+    }
+  },
+  "output": {
+    "gpkg": "../outputs/white_rock_extents.gpkg",
+    "overwrite": true
+  }
+}

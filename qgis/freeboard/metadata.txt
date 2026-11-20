@@ -1,0 +1,13 @@
+[general]
+name=FreeBoard
+qgisMinimumVersion=3.28
+description=Flood exposure, loss, and access for any US watershed
+about=Counts the buildings, people, road miles and critical facilities in each flood event's floodplain, estimates dollar loss and expected annual loss, and finds who loses a dry road route to a hospital. Includes a tool that downloads national data (NSI, FEMA, Census, HIFLD, NCES) for any US study area. Shares one Python engine with the FreeBoard ArcGIS Pro toolbox, so both give the same numbers. Reads HEC-RAS 2D plan results (.pNN.hdf) directly. Needs geopandas, pyogrio, rasterio and h5py in the QGIS Python environment.
+version=0.3.0
+author=Joshua McCulley
+email=
+repository=https://github.com/Mc3urry/FreeBoard-Flood
+hasProcessingProvider=yes
+tags=flood,risk,exposure,hec-ras,fema,hazard
+category=Analysis
+experimental=True

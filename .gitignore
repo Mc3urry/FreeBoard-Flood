@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+outputs/
+*_tables/
+*.gpkg
+# the synthetic sample is small and ships with the code; White Rock Creek is too large
+!sample_data/synthetic/*.gpkg
+sample_data/white_rock_creek/*.gpkg
+sample_data/little_sugar_creek/*.gpkg
+sample_data/vermilion_river/*.gpkg
+sample_data/vermilion_river/*.hdf
+*.aux.xml
+.ruff_cache/

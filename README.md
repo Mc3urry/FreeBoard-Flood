@@ -1,0 +1,182 @@
+# FreeBoard
+
+Flood exposure, loss, and access for any US watershed, from ArcGIS Pro or QGIS.
+
+Give FreeBoard a study area and one or more flood scenarios. For each event it reports
+who and what is in the floodplain, what the flooding would cost, and who loses a dry road
+route to a hospital. Results are map layers and tables that open in either program.
+
+| Stage | Question | Output |
+|---|---|---|
+| 1. Exposure | How many buildings, people, road miles, hospitals and schools are in each event's floodplain? | counts per event, `FB_EXP_*`, `FB_POP_*`, `FB_MI_*` fields |
+| 2. Loss | What would each event cost, and what is the expected annual loss? | dollars per event, `FB_DEPTH_*`, `FB_LOSS_*`, `FB_EAL` |
+| 3. Access | Who can't reach an open hospital on dry roads, and how much longer is everyone else's trip? | buildings and people cut off, `FB_HMI_*`, `FB_HCUT_*` |
+
+## Who it's for
+
+Floodplain managers, emergency planners and local government GIS staff who need to
+repeat a flood risk assessment for a new area, or rerun one when models or data change.
+
+## Two tools
+
+* **Download National Data** gets everything an assessment needs for any US study area
+  (a boundary layer or HUC-12 watershed codes): USACE National Structure Inventory buildings,
+  FEMA flood zones, 2020 Census block groups, roads, hospitals and schools.
+* **Run Flood Risk Assessment** runs the three stages.
+
+Both are in the ArcGIS Pro toolbox and the QGIS plugin, and both call the same Python engine,
+so the two programs give the same numbers.
+
+## How it works
+
+1. **Prepare inputs.** Reads the study area, merges it into one shape and drops slivers.
+   Works in the local UTM zone by default (or any projected system, in metres or feet), so
+   areas and lengths are right anywhere in the US. Finds the fields it needs by name
+   (population, occupancy, value, …) and says so when it can't.
+2. **Flood events**, by one of four routes:
+   * **Depth rasters**, such as HEC-RAS RAS Mapper depth exports: cells at least the minimum
+     depth (1 ft by default) count as flooded, and depth at each building is read from the grid.
+   * **Flood extent polygons**: used as given. They carry no depth, so Stage 2 is skipped.
+   * **FEMA flood zones** (National Flood Hazard Layer): the 1% annual-chance zones (A, AE, AH, AO,
+     V, VE) become the 100-yr event and those plus the 0.2% zones the 500-yr event. Depth at a
+     building is the zone's base flood elevation minus the ground elevation (from a DEM, or the
+     building's NSI ground elevation), or the zone's depth in AO zones.
+   * **HEC-RAS plan results**: computed 2D plans (`ProjectName.pNN.hdf`) read directly, with no
+     RAS Mapper step. FreeBoard draws each plan's maximum water surface the way RAS Mapper's
+     "Sloping (Cell Corners)" surface does: a water surface on each side of every face from how
+     the two cells connect hydraulically, a plane fitted at each cell corner through the connected
+     faces around it, and RAS Mapper's polygon weights inside each cell. Depth = surface − ground,
+     on the model's terrain raster or, if none is given, USGS 3DEP downloaded for the model's area.
+     The depth grids then go through the depth-raster route. On the White Rock Creek 100-yr plan the
+     grid matches RAS Mapper's own depth export on all but 25 of 14.3 million wet cells (mean
+     difference 0.000003 ft), and the exposure counts are identical.
+3. **Stage 1, exposure.**
+   * Buildings and facilities: exposed if they touch the flooded area.
+   * People and housing units: areal weighting, a block group's population times the share of its
+     area that floods. Block groups that cross the boundary are kept whole.
+   * Roads: miles of road inside the flooded area. Overlapping flood polygons are counted once.
+4. **Stage 2, dollar loss.** For each building and event where the water at the building is at
+   least the minimum depth (the same rule as exposure; set it to 0 to count any water): depth above
+   the first floor = depth − foundation height; percent damage to the structure and its contents from the depth-damage
+   curve for its occupancy type; loss = percent damage × value. Expected annual loss (EAL) is the
+   area under the loss-versus-annual-chance curve: trapezoids between events, plus the rarest
+   event's loss for anything rarer. Floods more frequent than the most frequent event add
+   nothing, so with only a 100-yr event (the FEMA route) EAL is a floor.
+5. **Stage 3, hospital access.** The roads become a network (out to 3 miles past the boundary by
+   default). For each event, a road segment (usually one block) is closed when one continuous
+   stretch of at least 100 ft of it is in the flood (a setting), and hospitals in the flood are
+   treated as closed; the shortest road distance from every building to the nearest
+   open hospital is then compared with a dry day. People cut off are estimated by block group:
+   population × the share of its buildings cut off.
+6. **Outputs.** One GeoPackage with the study area, flood extents and every layer with its `FB_`
+   fields (`FB_RANK` = the most frequent event that floods a feature, 0 = never), plus
+   `summary_by_event.csv`, `facilities.csv` and `expected_annual_loss.csv`.
+
+### Limits to keep in mind
+
+* Damage curves give average damage for a building type; individual buildings vary.
+* Values are NSI replacement-cost estimates, not market or assessed values.
+* Roads are treated as two-way, and a road that crosses the floodplain on a bridge counts as cut
+  unless the roads layer has a `BRIDGE` field marking it.
+* Hospital access depends on when a road counts as closed. With rain-on-grid depth rasters, which put
+  water on many streets, the share of buildings cut off can range from a few percent to most of the
+  watershed as the closure length goes from 200 ft to 0. Report the setting with the result.
+* FEMA zones show where the 1% and 0.2% floods reach, not how deep the 0.2% flood is, so the
+  500-yr FEMA event has exposure but no dollar loss.
+* HEC-RAS plans: only 2D flow areas are read (not 1D reaches or storage areas), and the surface
+  is the plan's maximum water surface in each cell, as RAS Mapper's "Max" depth map shows. With
+  3DEP in place of the model's terrain, depths differ wherever the model's terrain was modified
+  (channels burned in, structures).
+
+## Running it
+
+**ArcGIS Pro:** see [arcgis/SETUP.md](arcgis/SETUP.md), then add `arcgis/FreeBoard.pyt`.
+
+**QGIS:** see [qgis/SETUP.md](qgis/SETUP.md), then use *Processing Toolbox → FreeBoard*.
+
+**Command line:**
+
+```
+python -m freeboard_flood.fetch --huc12 030501030102 --out little_sugar_creek.gpkg
+python -m freeboard_flood examples/synthetic_depth.json
+```
+
+Every input in both dialogs has a tooltip; the full text is in `freeboard_flood/ui_help.py`.
+
+## Sample data
+
+[`sample_data/`](sample_data/README.md) holds a small synthetic watershed whose answers are
+known exactly (use it to check an install), the White Rock Creek, Dallas layers used for the
+regression test, Little Sugar Creek, Charlotte, built entirely from national data, and the
+Vermilion River, Lafayette, LA, run straight from a Louisiana Watershed Initiative HEC-RAS model.
+Expected results are in its README.
+
+## Repository layout
+
+```
+freeboard_flood/   the engine (no arcpy, no QGIS)
+  fetch.py           Download National Data
+  floods.py          flood routes and depth at buildings
+  hecras.py          HEC-RAS plan results to depth grids
+  exposure.py        Stage 1
+  loss.py            Stage 2, with data/depth_damage.csv
+  access.py          Stage 3
+arcgis/            ArcGIS Pro Python toolbox and its help files
+qgis/freeboard/    QGIS Processing plugin
+examples/          JSON run files for the command line
+sample_data/       synthetic, White Rock Creek and Little Sugar Creek inputs
+licenses/          licenses of code FreeBoard adapts (rivia, Apache 2.0)
+tests/             unit tests and the White Rock Creek regression checks
+demo/              figure script, figures and pre-run results for the demo
+```
+
+## Environment
+
+Python 3.9+, geopandas, shapely 2, pyogrio, rasterio, pyproj, numpy, pandas; h5py for HEC-RAS
+plans (already in ArcGIS Pro); scipy if present (faster routing). No ArcGIS license extensions are needed; the engine doesn't use arcpy.
+
+## Tests
+
+```
+python -m pytest tests/                        # synthetic data, answers known exactly
+python tests/regression_white_rock.py extents  # White Rock Creek, against the published tables
+python tests/regression_white_rock.py depth
+python tests/regression_white_rock.py hecras   # plan file vs RAS Mapper's depth export, cell by cell
+```
+
+## Data sources
+
+All public US government data, downloaded by Download National Data or supplied by the user:
+
+| Data | Source |
+|---|---|
+| Buildings, values, occupancy, foundation height, ground elevation | USACE National Structure Inventory (NSI) API |
+| Flood zones and base flood elevations | FEMA National Flood Hazard Layer |
+| Population and housing units | US Census Bureau, 2020 Census block groups (TIGERweb) |
+| Roads | US Census Bureau, TIGER/Line roads (TIGERweb) |
+| Hospitals | HIFLD Hospitals |
+| Schools | NCES EDGE public and private school locations |
+| Watershed boundaries | USGS Watershed Boundary Dataset (HUC-12) |
+| Flood depth (optional) | HEC-RAS 2D plan results or RAS Mapper depth exports |
+| Ground elevation (HEC-RAS and FEMA routes, optional) | USGS 3D Elevation Program (3DEP) |
+
+## Reference code and related work
+
+* **USACE HEC go-consequences** (https://github.com/USACE/go-consequences, MIT license). The
+  depth-damage curves in `freeboard_flood/data/depth_damage.csv` are the mean values of its
+  `structures/occtypes.json`. FreeBoard's occupancy lookup (occupancy + foundation type, then
+  occupancy, then the one-story home default), depth above first floor, and the value adjustment
+  for buildings taller than a curve covers follow its `structures/structure.go` and
+  `structureprovider/nsi-structure-provider.go`.
+* **rivia** by Gyan Basyal, WEST Consultants (https://github.com/gyanz/rivia, Apache License 2.0).
+  `freeboard_flood/hecras.py` ports its reproduction of RAS Mapper's water-surface rendering (face
+  connectivity, corner planes, polygon weights) to numpy; changes are listed in that file, and
+  rivia's license and notice are in `licenses/`.
+* **USACE National Structure Inventory API** (https://nsi.sec.usace.army.mil): request format for
+  `fetch.py`.
+* **PYT-Metadata** by Cody Scott (https://github.com/cody-scott/PYT-Metadata): the `.pyt.xml`
+  help-file layout that `arcgis/write_help_xml.py` writes.
+* **Esri ArcGIS Pro** documentation on Python toolboxes, and the **QGIS** PyQGIS Processing
+  documentation, for the two front ends.
+* FreeBoard generalizes the method of the author's earlier White Rock Creek (Dallas, TX) flood
+  exposure analysis, whose published tables are the regression test in `tests/`.

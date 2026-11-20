@@ -1,0 +1,45 @@
+{
+  "study_area": {
+    "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+    "layer": "study_area"
+  },
+  "crs": "auto",
+  "flood": {
+    "fema_zones": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "fema_zones"
+    },
+    "fema_wse_lines": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "fema_wse_lines"
+    }
+  },
+  "layers": {
+    "buildings": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "buildings"
+    },
+    "block_groups": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "block_groups"
+    },
+    "roads": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "roads"
+    },
+    "facilities": {
+      "Hospitals": {
+        "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+        "layer": "hospitals"
+      },
+      "Schools": {
+        "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+        "layer": "schools"
+      }
+    }
+  },
+  "output": {
+    "gpkg": "../outputs/little_sugar_creek_fema.gpkg",
+    "overwrite": true
+  }
+}
