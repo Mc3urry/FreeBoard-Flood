@@ -184,5 +184,5 @@ almost three times what these design storms put 1 ft of water on. The two descri
 things (a regulatory floodplain against one modeled storm), which is why FreeBoard takes either.
 
 These files are too large for a normal Git commit, so `.gitignore` leaves the White Rock Creek,
-Little Sugar Creek and Vermilion River data out; the synthetic data ships with the code. Publish them as a zip on a GitHub release if
-others need them.
+Little Sugar Creek and Vermilion River data out of the repository; the synthetic data ships with
+the code.
