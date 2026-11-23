@@ -1,0 +1,333 @@
+{
+ "type": "CIMLayerDocument",
+ "version": "3.1.0",
+ "build": 41833,
+ "layers": [
+  "CIMPATH=freeboard_sample/fema_zones.json"
+ ],
+ "layerDefinitions": [
+  {
+   "type": "CIMFeatureLayer",
+   "name": "Fema zones",
+   "uRI": "CIMPATH=freeboard_sample/fema_zones.json",
+   "expanded": false,
+   "layerType": "Operational",
+   "showLegends": true,
+   "visibility": true,
+   "displayCacheType": "Permanent",
+   "maxDisplayCacheAge": 5,
+   "showPopups": true,
+   "serviceLayerID": -1,
+   "refreshRate": -1,
+   "refreshRateUnit": "esriTimeUnitsSeconds",
+   "autoGenerateFeatureTemplates": true,
+   "featureTable": {
+    "type": "CIMFeatureTable",
+    "displayField": "fid",
+    "editable": true,
+    "dataConnection": {
+     "type": "CIMStandardDataConnection",
+     "workspaceConnectionString": "AUTHENTICATION_MODE=OSA;DATABASE=..\\cedar_fork.gpkg",
+     "workspaceFactory": "Sql",
+     "dataset": "main.fema_zones",
+     "datasetType": "esriDTFeatureClass"
+    },
+    "studyAreaSpatialRel": "esriSpatialRelUndefined",
+    "searchOrder": "esriSearchOrderSpatial"
+   },
+   "htmlPopupEnabled": true,
+   "selectable": true,
+   "featureCacheType": "Session",
+   "renderer": {
+    "type": "CIMUniqueValueRenderer",
+    "fields": [
+     "FLD_ZONE",
+     "ZONE_SUBTY"
+    ],
+    "useDefaultSymbol": false,
+    "polygonSymbolColorTarget": "Fill",
+    "groups": [
+     {
+      "type": "CIMUniqueValueGroup",
+      "heading": "FLD_ZONE, ZONE_SUBTY",
+      "classes": [
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Regulatory floodway",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPolygonSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMSolidStroke",
+            "enable": true,
+            "capStyle": "Round",
+            "joinStyle": "Round",
+            "lineStyle3D": "Strip",
+            "miterLimit": 10,
+            "width": 0.43,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              0,
+              112,
+              192,
+              100
+             ]
+            }
+           },
+           {
+            "type": "CIMHatchFill",
+            "enable": true,
+            "rotation": 45,
+            "separation": 5,
+            "lineSymbol": {
+             "type": "CIMLineSymbol",
+             "symbolLayers": [
+              {
+               "type": "CIMSolidStroke",
+               "enable": true,
+               "capStyle": "Round",
+               "joinStyle": "Round",
+               "lineStyle3D": "Strip",
+               "miterLimit": 10,
+               "width": 0.71,
+               "color": {
+                "type": "CIMRGBColor",
+                "values": [
+                 0,
+                 112,
+                 192,
+                 100
+                ]
+               }
+              }
+             ]
+            }
+           }
+          ]
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "AE",
+           "FLOODWAY"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "1% annual chance (Zone AE)",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPolygonSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMSolidStroke",
+            "enable": true,
+            "capStyle": "Round",
+            "joinStyle": "Round",
+            "lineStyle3D": "Strip",
+            "miterLimit": 10,
+            "width": 0.43,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              0,
+              169,
+              230,
+              100
+             ]
+            }
+           },
+           {
+            "type": "CIMSolidFill",
+            "enable": true,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              0,
+              169,
+              230,
+              45
+             ]
+            }
+           }
+          ]
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "AE",
+           "<Null>"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "1% annual chance (Zone A)",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPolygonSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMSolidStroke",
+            "enable": true,
+            "capStyle": "Round",
+            "joinStyle": "Round",
+            "lineStyle3D": "Strip",
+            "miterLimit": 10,
+            "width": 0.43,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              115,
+              205,
+              240,
+              100
+             ]
+            }
+           },
+           {
+            "type": "CIMSolidFill",
+            "enable": true,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              115,
+              205,
+              240,
+              45
+             ]
+            }
+           }
+          ]
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "A",
+           "<Null>"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "0.2% annual chance (shaded X)",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPolygonSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMSolidStroke",
+            "enable": true,
+            "capStyle": "Round",
+            "joinStyle": "Round",
+            "lineStyle3D": "Strip",
+            "miterLimit": 10,
+            "width": 0.43,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              255,
+              170,
+              0,
+              100
+             ]
+            }
+           },
+           {
+            "type": "CIMSolidFill",
+            "enable": true,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              255,
+              170,
+              0,
+              40
+             ]
+            }
+           }
+          ]
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "X",
+           "0.2 PCT ANNUAL CHANCE FLOOD HAZARD"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Minimal flood hazard (Zone X)",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPolygonSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMSolidStroke",
+            "enable": true,
+            "capStyle": "Round",
+            "joinStyle": "Round",
+            "lineStyle3D": "Strip",
+            "miterLimit": 10,
+            "width": 0.43,
+            "color": {
+             "type": "CIMRGBColor",
+             "values": [
+              180,
+              180,
+              180,
+              100
+             ]
+            }
+           }
+          ]
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "X",
+           "AREA OF MINIMAL FLOOD HAZARD"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+{
+ "type": "CIMLayerDocument",
+ "version": "3.1.0",
+ "build": 41833,
+ "layers": [
+  "CIMPATH=freeboard_sample/fire_stations.json"
+ ],
+ "layerDefinitions": [
+  {
+   "type": "CIMFeatureLayer",
+   "name": "Fire stations",
+   "uRI": "CIMPATH=freeboard_sample/fire_stations.json",
+   "expanded": false,
+   "layerType": "Operational",
+   "showLegends": true,
+   "visibility": true,
+   "displayCacheType": "Permanent",
+   "maxDisplayCacheAge": 5,
+   "showPopups": true,
+   "serviceLayerID": -1,
+   "refreshRate": -1,
+   "refreshRateUnit": "esriTimeUnitsSeconds",
+   "autoGenerateFeatureTemplates": true,
+   "featureTable": {
+    "type": "CIMFeatureTable",
+    "displayField": "fid",
+    "editable": true,
+    "dataConnection": {
+     "type": "CIMStandardDataConnection",
+     "workspaceConnectionString": "AUTHENTICATION_MODE=OSA;DATABASE=..\\cedar_fork.gpkg",
+     "workspaceFactory": "Sql",
+     "dataset": "main.fire_stations",
+     "datasetType": "esriDTFeatureClass"
+    },
+    "studyAreaSpatialRel": "esriSpatialRelUndefined",
+    "searchOrder": "esriSearchOrderSpatial"
+   },
+   "htmlPopupEnabled": true,
+   "selectable": true,
+   "featureCacheType": "Session",
+   "renderer": {
+    "type": "CIMSimpleRenderer",
+    "patch": "Default",
+    "symbol": {
+     "type": "CIMSymbolReference",
+     "symbol": {
+      "type": "CIMPointSymbol",
+      "symbolLayers": [
+       {
+        "type": "CIMVectorMarker",
+        "enable": true,
+        "anchorPointUnits": "Relative",
+        "dominantSizeAxis3D": "Y",
+        "size": 9.07,
+        "billboardMode3D": "FaceNearPlane",
+        "frame": {
+         "xmin": -2,
+         "ymin": -2,
+         "xmax": 2,
+         "ymax": 2
+        },
+        "markerGraphics": [
+         {
+          "type": "CIMMarkerGraphic",
+          "geometry": {
+           "rings": [
+            [
+             [
+              -2,
+              -1.7
+             ],
+             [
+              0,
+              2
+             ],
+             [
+              2,
+              -1.7
+             ],
+             [
+              -2,
+              -1.7
+             ]
+            ]
+           ]
+          },
+          "symbol": {
+           "type": "CIMPolygonSymbol",
+           "symbolLayers": [
+            {
+             "type": "CIMSolidStroke",
+             "enable": true,
+             "width": 0.6,
+             "color": {
+              "type": "CIMRGBColor",
+              "values": [
+               255,
+               255,
+               255,
+               100
+              ]
+             }
+            },
+            {
+             "type": "CIMSolidFill",
+             "enable": true,
+             "color": {
+              "type": "CIMRGBColor",
+              "values": [
+               230,
+               85,
+               13,
+               100
+              ]
+             }
+            }
+           ]
+          }
+         }
+        ],
+        "scaleSymbolsProportionally": true,
+        "respectFrame": true
+       }
+      ],
+      "haloSize": 1,
+      "scaleX": 1,
+      "angleAlignment": "Display"
+     }
+    }
+   }
+  }
+ ]
+}

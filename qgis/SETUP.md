@@ -36,11 +36,13 @@ The plugin loads the engine from this repository, so link rather than copy it:
 * **Run Flood Risk Assessment**: choose the flood input type. For depth rasters or extent polygons,
   add the flood layers and type their return periods in the same order, for example
   `10, 50, 100, 500`. For FEMA flood zones, choose the zones layer and the cross-sections / BFE
-  lines (`fema_wse_lines` from the download). For HEC-RAS plan results, add the computed plans'
+  lines (`fema_wse_lines` from the download); if the cross-sections carry the flood study's 10-, 50-
+  and 500-yr profiles, add a ground elevation raster and each profile runs as its own event. For HEC-RAS plan results, add the computed plans'
   `ProjectName.pNN.hdf` files and their return periods in the same order, plus the model's terrain
   raster as the ground elevation raster (leave it blank to download USGS 3DEP).
 
 Hover over any input for a description; the panel on the right lists them all.
 
-To check the install, run it on `sample_data/synthetic/` and compare with the expected
-results in `sample_data/README.md`.
+To check the install, run it on the synthetic Cedar Fork Creek data in `sample_data/synthetic/` and
+compare with the expected results in `sample_data/README.md`. Its layers and rasters open already
+styled.

@@ -52,9 +52,13 @@ The toolbox has two tools:
 * For **HEC-RAS plan results**, add one row per event: the return period and the computed plan's
   `ProjectName.pNN.hdf`. Give the model's terrain raster (the `.tif` in its `Terrain` folder) as
   the ground elevation raster to match RAS Mapper exactly, or leave it blank to download USGS 3DEP.
+* For **FEMA flood zones**, add the zones and the cross-sections / BFE lines. If the cross-sections
+  carry the flood study's 10-, 50- and 500-yr profiles, add a ground elevation raster and each
+  profile runs as its own event.
 
-To check the install, run it first on `sample_data/synthetic/` (a few seconds) and compare
-with the expected results in `sample_data/README.md`.
+To check the install, run it first on the synthetic Cedar Fork Creek data in `sample_data/synthetic/`
+(a few seconds) and compare with the expected results in `sample_data/README.md`. Add the layer files in
+`sample_data/synthetic/arcgis_layers/` to see the data with its intended symbology.
 
 ## Troubleshooting
 

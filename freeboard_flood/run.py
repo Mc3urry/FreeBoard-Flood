@@ -53,7 +53,7 @@ def run(config, emit=None):
         from .hecras import prepare_events
 
         flood_cfg = prepare_events(flood_cfg, base, os.path.splitext(gpkg)[0] + "_hecras", log)
-    events = parse_events(flood_cfg, base)
+    parse_events(flood_cfg, base)
 
     layers_cfg = cfg.get("layers") or {}
     bg = bg_src = None
@@ -74,6 +74,11 @@ def run(config, emit=None):
         network_area = shapely.buffer(area, buffer_mi * 1609.344 / metres_per_unit(crs))
         frame_geoms.append(network_area)
     frame = shapely.box(*shapely.total_bounds(frame_geoms))
+    if flood_cfg.get("fema_zones") and flood_cfg.get("fema_wse_lines"):
+        from .femaprofiles import prepare_events as fema_profiles
+
+        flood_cfg = fema_profiles(flood_cfg, base, os.path.splitext(gpkg)[0] + "_fema_profiles", crs, frame, log)
+    events = parse_events(flood_cfg, base)
     extents, flood_stats = load_extents(events, area, frame, crs, flood_cfg, log, stats_frame=stats_frame)
 
     fields_cfg = cfg.get("fields") or {}

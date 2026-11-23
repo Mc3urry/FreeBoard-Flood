@@ -1,0 +1,161 @@
+{
+ "type": "CIMLayerDocument",
+ "version": "3.1.0",
+ "build": 41833,
+ "layers": [
+  "CIMPATH=freeboard_sample/depth_10yr.json"
+ ],
+ "layerDefinitions": [
+  {
+   "type": "CIMRasterLayer",
+   "name": "depth 10yr",
+   "uRI": "CIMPATH=freeboard_sample/depth_10yr.json",
+   "expanded": false,
+   "layerType": "Operational",
+   "showLegends": true,
+   "visibility": true,
+   "displayCacheType": "Permanent",
+   "maxDisplayCacheAge": 5,
+   "showPopups": true,
+   "serviceLayerID": -1,
+   "refreshRate": -1,
+   "refreshRateUnit": "esriTimeUnitsSeconds",
+   "transparency": 10,
+   "dataConnection": {
+    "type": "CIMStandardDataConnection",
+    "workspaceConnectionString": "DATABASE=..",
+    "workspaceFactory": "Raster",
+    "dataset": "depth_10yr.tif",
+    "datasetType": "esriDTAny"
+   },
+   "colorizer": {
+    "type": "CIMRasterClassifyColorizer",
+    "resamplingType": "NearestNeighbor",
+    "noDataColor": {
+     "type": "CIMRGBColor",
+     "values": [
+      255,
+      255,
+      255,
+      0
+     ]
+    },
+    "classificationMethod": "Manual",
+    "classBreaks": [
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 1.0,
+      "label": "under 1 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        222,
+        235,
+        247,
+        100
+       ]
+      }
+     },
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 2.0,
+      "label": "1 - 2 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        158,
+        202,
+        225,
+        100
+       ]
+      }
+     },
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 4.0,
+      "label": "2 - 4 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        107,
+        174,
+        214,
+        100
+       ]
+      }
+     },
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 6.0,
+      "label": "4 - 6 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        49,
+        130,
+        189,
+        100
+       ]
+      }
+     },
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 10.0,
+      "label": "6 - 10 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        8,
+        81,
+        156,
+        100
+       ]
+      }
+     },
+     {
+      "type": "CIMRasterClassBreak",
+      "upperBound": 99.0,
+      "label": "over 10 ft",
+      "color": {
+       "type": "CIMRGBColor",
+       "values": [
+        8,
+        48,
+        107,
+        100
+       ]
+      }
+     }
+    ],
+    "field": "Value",
+    "normalizationType": "Nothing",
+    "showInAscendingOrder": true,
+    "colorRamp": {
+     "type": "CIMLinearContinuousColorRamp",
+     "colorSpace": {
+      "type": "CIMICCColorSpace",
+      "url": "Default RGB"
+     },
+     "fromColor": {
+      "type": "CIMRGBColor",
+      "values": [
+       222,
+       235,
+       247,
+       100
+      ]
+     },
+     "toColor": {
+      "type": "CIMRGBColor",
+      "values": [
+       8,
+       48,
+       107,
+       100
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

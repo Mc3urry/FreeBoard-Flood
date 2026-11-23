@@ -11,9 +11,7 @@ import pytest
 from freeboard_flood import FreeBoardError, run
 from freeboard_flood.data import parse_source
 
-_spec = importlib.util.spec_from_file_location(
-    "make_synthetic", Path(__file__).resolve().parents[1] / "sample_data" / "synthetic" / "make_synthetic.py"
-)
+_spec = importlib.util.spec_from_file_location("square_world", Path(__file__).resolve().parent / "square_world.py")
 synthetic = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(synthetic)
 
@@ -176,27 +174,45 @@ def test_block_group_straddling_boundary(world):
     assert s["100yr"]["flood_input_acres"] > 0
 
 
-@pytest.mark.parametrize("route", ["extents", "depth"])
-def test_shipped_synthetic_examples(route, tmp_path):
+SHIPPED = {
+    "depth": {"10yr": (7, 6, 27), "100yr": (641, 595, 667), "500yr": (1084, 1039, 1041)},
+    "hecras": {"10yr": (7, 6, 27), "100yr": (641, 595, 667), "500yr": (1084, 1039, 1041)},
+    "extents": {"10yr": (7, None, 27), "100yr": (641, None, 667), "500yr": (1084, None, 1041)},
+    "fema": {"10yr": (33, 32, 39), "50yr": (267, 238, 268), "100yr": (386, 351, 404), "500yr": (809, 760, 804)},
+}
+SHIPPED_LOSS = {"depth": 41495250, "hecras": 41495250, "fema": 24625945}
+
+
+@pytest.mark.parametrize("route", ["depth", "hecras", "extents", "fema"])
+def test_shipped_synthetic_examples(route, tmp_path, monkeypatch):
     root = Path(__file__).resolve().parents[1]
     cfg = json.loads((root / "examples" / f"synthetic_{route}.json").read_text())
     cfg["output"]["gpkg"] = str(tmp_path / "out.gpkg")
-    base = root / "examples"
-    for key in ("study_area",):
-        cfg[key]["path"] = str((base / cfg[key]["path"]).resolve())
-    for ev in cfg["flood"]["events"]:
-        src = ev["source"]
-        if isinstance(src, dict):
-            src["path"] = str((base / src["path"]).resolve())
-        else:
-            ev["source"] = str((base / src).resolve())
-    for k, v in cfg["layers"].items():
-        for lyr in v.values() if k == "facilities" else [v]:
-            lyr["path"] = str((base / lyr["path"]).resolve())
+    monkeypatch.chdir(root / "examples")
     s = by_event(run(cfg, emit=lambda *a: None)["summary"])
-    assert s["10yr"]["buildings_exposed"] == 1 and s["100yr"]["buildings_exposed"] == 2
-    assert s["10yr"]["people_exposed"] == 400 and s["100yr"]["people_exposed"] == 1000
-    assert s["100yr"]["Hospitals_exposed"] == 1
+    for event, (exposed, damaged, cut) in SHIPPED[route].items():
+        assert s[event]["buildings_exposed"] == exposed, (route, event)
+        assert s[event]["buildings_cut_off_from_hospital"] == cut, (route, event)
+        if damaged is not None:
+            assert s[event]["buildings_damaged"] == damaged, (route, event)
+    if route in SHIPPED_LOSS:
+        assert s["100yr"]["total_loss"] == pytest.approx(SHIPPED_LOSS[route], abs=1)
+    assert s["100yr"]["Schools_exposed"] == 1
+
+
+def test_shipped_fema_zones_without_profiles(tmp_path, monkeypatch):
+    root = Path(__file__).resolve().parents[1]
+    cfg = json.loads((root / "examples" / "synthetic_fema.json").read_text())
+    monkeypatch.chdir(root / "examples")
+    lines = gpd.read_file(cfg["flood"]["fema_wse_lines"]["path"], layer="fema_wse_lines")
+    lines[["WSE_FT", "KIND", "geometry"]].to_file(tmp_path / "xs.gpkg", layer="xs")
+    cfg["flood"]["fema_wse_lines"] = {"path": str(tmp_path / "xs.gpkg"), "layer": "xs"}
+    cfg["output"]["gpkg"] = str(tmp_path / "out.gpkg")
+    s = by_event(run(cfg, emit=lambda *a: None)["summary"])
+    assert list(s) == ["100yr", "500yr"]
+    assert (s["100yr"]["buildings_exposed"], s["100yr"]["buildings_damaged"]) == (639, 417)
+    assert s["100yr"]["total_loss"] == pytest.approx(25423252, abs=1)
+    assert s["500yr"]["buildings_exposed"] == 1124 and pd.isna(s["500yr"]["total_loss"])
 
 
 def test_feet_coordinate_system_gives_same_answers(world):
@@ -332,6 +348,95 @@ def test_fema_water_surface_from_cross_sections(world):
     b = gpd.read_file(res["gpkg"], layer="buildings").sort_values("ID")
     assert np.allclose(b["FB_DEPTH_100yr"].to_numpy()[:2], [2.6, 1.8])
     assert pd.isna(b["FB_DEPTH_100yr"].iloc[2])
+
+
+def _profile_world(world, **extra):
+    import rasterio
+    from rasterio.transform import from_origin
+    from shapely.geometry import LineString
+
+    g = world / "synthetic.gpkg"
+    with rasterio.open(
+        world / "ground.tif",
+        "w",
+        driver="GTiff",
+        width=100,
+        height=100,
+        count=1,
+        dtype="float32",
+        crs=CRS,
+        transform=from_origin(X0, Y0 + 1000, 10, 10),
+    ) as ds:
+        ds.write(np.full((1, 100, 100), 100.0, dtype="float32"))
+    attrs = {
+        "WSEL_10PCT": [101.5, 101.5],
+        "WSEL_2PCT": [102.5, 101.5],
+        "WSEL_1PCT": [103.0, 101.0],
+        "WSEL_02PCT": [104.0, 102.0],
+        "LEN_UNIT": ["Feet", "Feet"],
+    }
+    attrs.update(extra)
+    gpd.GeoDataFrame(
+        attrs,
+        geometry=[LineString([(X0, Y0), (X0, Y0 + 1000)]), LineString([(X0 + 500, Y0), (X0 + 500, Y0 + 1000)])],
+        crs=CRS,
+    ).to_file(g, layer="xs_profiles")
+    cfg = config(world)
+    cfg["flood"] = {
+        "fema_zones": {"path": str(g), "layer": "fema_zones"},
+        "fema_wse_lines": {"path": str(g), "layer": "xs_profiles"},
+        "ground_elevation": str(world / "ground.tif"),
+    }
+    return cfg
+
+
+def test_fema_flood_profiles(world):
+    res = run(_profile_world(world), emit=lambda *a: None)
+    assert list(res["summary"]["event"]) == ["10yr", "50yr", "100yr", "500yr"]
+    b = gpd.read_file(res["gpkg"], layer="buildings").sort_values("ID")
+    expect = {
+        "10yr": [1.5, 1.5, np.nan],
+        "50yr": [2.3, 1.9, np.nan],
+        "100yr": [2.3, 2.0, np.nan],
+        "500yr": [3.6, 2.8, 2.0],
+    }
+    for ev, depths in expect.items():
+        assert np.allclose(b[f"FB_DEPTH_{ev}"], depths, atol=0.05, equal_nan=True), ev
+    s = by_event(res["summary"])
+    assert s["500yr"]["total_loss"] > s["100yr"]["total_loss"] > s["10yr"]["total_loss"] > 0
+
+
+def test_fema_flood_profiles_need_ground(world):
+    cfg = _profile_world(world)
+    cfg["flood"].pop("ground_elevation")
+    res = run(cfg, emit=lambda *a: None)
+    assert list(res["summary"]["event"]) == ["100yr", "500yr"]
+    assert any("ground elevation raster" in w for w in res["warnings"])
+
+
+def test_fema_profiles_from_long_table(world):
+    from shapely.geometry import LineString, box
+
+    from freeboard_flood.femaprofiles import read_profiles
+
+    g = world / "synthetic.gpkg"
+    gpd.GeoDataFrame(
+        {
+            "EVENT_TYP": [
+                "10 Percent Chance",
+                "1 Percent Chance",
+                "1 Percent Chance Future Conditions",
+                "0.2 Percent Chance",
+            ],
+            "WSEL": [30.0, 31.0, 31.5, 32.0],
+            "LEN_UNIT": ["Meters"] * 4,
+        },
+        geometry=[LineString([(X0, Y0), (X0, Y0 + 1000)])] * 4,
+        crs=CRS,
+    ).to_file(g, layer="l_xs_elev")
+    out = read_profiles({"path": str(g), "layer": "l_xs_elev"}, box(X0, Y0, X0 + 1000, Y0 + 1000), CRS, ".")
+    assert sorted(out) == [10, 100, 500]
+    assert out[100]["WSE_FT"].tolist() == pytest.approx([31.0 * 3.28084])
 
 
 def test_short_puddle_does_not_close_road(world):

@@ -1,0 +1,795 @@
+{
+ "type": "CIMLayerDocument",
+ "version": "3.1.0",
+ "build": 41833,
+ "layers": [
+  "CIMPATH=freeboard_sample/buildings.json"
+ ],
+ "layerDefinitions": [
+  {
+   "type": "CIMFeatureLayer",
+   "name": "Buildings",
+   "uRI": "CIMPATH=freeboard_sample/buildings.json",
+   "expanded": false,
+   "layerType": "Operational",
+   "showLegends": true,
+   "visibility": true,
+   "displayCacheType": "Permanent",
+   "maxDisplayCacheAge": 5,
+   "showPopups": true,
+   "serviceLayerID": -1,
+   "refreshRate": -1,
+   "refreshRateUnit": "esriTimeUnitsSeconds",
+   "autoGenerateFeatureTemplates": true,
+   "featureTable": {
+    "type": "CIMFeatureTable",
+    "displayField": "fid",
+    "editable": true,
+    "dataConnection": {
+     "type": "CIMStandardDataConnection",
+     "workspaceConnectionString": "AUTHENTICATION_MODE=OSA;DATABASE=..\\cedar_fork.gpkg",
+     "workspaceFactory": "Sql",
+     "dataset": "main.buildings",
+     "datasetType": "esriDTFeatureClass"
+    },
+    "studyAreaSpatialRel": "esriSpatialRelUndefined",
+    "searchOrder": "esriSearchOrderSpatial"
+   },
+   "htmlPopupEnabled": true,
+   "selectable": true,
+   "featureCacheType": "Session",
+   "renderer": {
+    "type": "CIMUniqueValueRenderer",
+    "fields": [
+     "st_damcat"
+    ],
+    "useDefaultSymbol": false,
+    "polygonSymbolColorTarget": "Fill",
+    "groups": [
+     {
+      "type": "CIMUniqueValueGroup",
+      "heading": "st_damcat",
+      "classes": [
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Residential",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPointSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMVectorMarker",
+            "enable": true,
+            "anchorPointUnits": "Relative",
+            "dominantSizeAxis3D": "Y",
+            "size": 3.12,
+            "billboardMode3D": "FaceNearPlane",
+            "frame": {
+             "xmin": -2,
+             "ymin": -2,
+             "xmax": 2,
+             "ymax": 2
+            },
+            "markerGraphics": [
+             {
+              "type": "CIMMarkerGraphic",
+              "geometry": {
+               "rings": [
+                [
+                 [
+                  2.0,
+                  0.0
+                 ],
+                 [
+                  1.9318,
+                  0.5176
+                 ],
+                 [
+                  1.732,
+                  1.0
+                 ],
+                 [
+                  1.4142,
+                  1.4142
+                 ],
+                 [
+                  1.0,
+                  1.732
+                 ],
+                 [
+                  0.5176,
+                  1.9318
+                 ],
+                 [
+                  0.0,
+                  2.0
+                 ],
+                 [
+                  -0.5176,
+                  1.9318
+                 ],
+                 [
+                  -1.0,
+                  1.732
+                 ],
+                 [
+                  -1.4142,
+                  1.4142
+                 ],
+                 [
+                  -1.732,
+                  1.0
+                 ],
+                 [
+                  -1.9318,
+                  0.5176
+                 ],
+                 [
+                  -2.0,
+                  0.0
+                 ],
+                 [
+                  -1.9318,
+                  -0.5176
+                 ],
+                 [
+                  -1.732,
+                  -1.0
+                 ],
+                 [
+                  -1.4142,
+                  -1.4142
+                 ],
+                 [
+                  -1.0,
+                  -1.732
+                 ],
+                 [
+                  -0.5176,
+                  -1.9318
+                 ],
+                 [
+                  -0.0,
+                  -2.0
+                 ],
+                 [
+                  0.5176,
+                  -1.9318
+                 ],
+                 [
+                  1.0,
+                  -1.732
+                 ],
+                 [
+                  1.4142,
+                  -1.4142
+                 ],
+                 [
+                  1.732,
+                  -1.0
+                 ],
+                 [
+                  1.9318,
+                  -0.5176
+                 ],
+                 [
+                  2.0,
+                  -0.0
+                 ]
+                ]
+               ]
+              },
+              "symbol": {
+               "type": "CIMPolygonSymbol",
+               "symbolLayers": [
+                {
+                 "type": "CIMSolidStroke",
+                 "enable": true,
+                 "width": 0.6,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   255,
+                   255,
+                   255,
+                   100
+                  ]
+                 }
+                },
+                {
+                 "type": "CIMSolidFill",
+                 "enable": true,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   253,
+                   174,
+                   107,
+                   100
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "scaleSymbolsProportionally": true,
+            "respectFrame": true
+           }
+          ],
+          "haloSize": 1,
+          "scaleX": 1,
+          "angleAlignment": "Display"
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "RES"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Commercial",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPointSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMVectorMarker",
+            "enable": true,
+            "anchorPointUnits": "Relative",
+            "dominantSizeAxis3D": "Y",
+            "size": 3.12,
+            "billboardMode3D": "FaceNearPlane",
+            "frame": {
+             "xmin": -2,
+             "ymin": -2,
+             "xmax": 2,
+             "ymax": 2
+            },
+            "markerGraphics": [
+             {
+              "type": "CIMMarkerGraphic",
+              "geometry": {
+               "rings": [
+                [
+                 [
+                  2.0,
+                  0.0
+                 ],
+                 [
+                  1.9318,
+                  0.5176
+                 ],
+                 [
+                  1.732,
+                  1.0
+                 ],
+                 [
+                  1.4142,
+                  1.4142
+                 ],
+                 [
+                  1.0,
+                  1.732
+                 ],
+                 [
+                  0.5176,
+                  1.9318
+                 ],
+                 [
+                  0.0,
+                  2.0
+                 ],
+                 [
+                  -0.5176,
+                  1.9318
+                 ],
+                 [
+                  -1.0,
+                  1.732
+                 ],
+                 [
+                  -1.4142,
+                  1.4142
+                 ],
+                 [
+                  -1.732,
+                  1.0
+                 ],
+                 [
+                  -1.9318,
+                  0.5176
+                 ],
+                 [
+                  -2.0,
+                  0.0
+                 ],
+                 [
+                  -1.9318,
+                  -0.5176
+                 ],
+                 [
+                  -1.732,
+                  -1.0
+                 ],
+                 [
+                  -1.4142,
+                  -1.4142
+                 ],
+                 [
+                  -1.0,
+                  -1.732
+                 ],
+                 [
+                  -0.5176,
+                  -1.9318
+                 ],
+                 [
+                  -0.0,
+                  -2.0
+                 ],
+                 [
+                  0.5176,
+                  -1.9318
+                 ],
+                 [
+                  1.0,
+                  -1.732
+                 ],
+                 [
+                  1.4142,
+                  -1.4142
+                 ],
+                 [
+                  1.732,
+                  -1.0
+                 ],
+                 [
+                  1.9318,
+                  -0.5176
+                 ],
+                 [
+                  2.0,
+                  -0.0
+                 ]
+                ]
+               ]
+              },
+              "symbol": {
+               "type": "CIMPolygonSymbol",
+               "symbolLayers": [
+                {
+                 "type": "CIMSolidStroke",
+                 "enable": true,
+                 "width": 0.6,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   255,
+                   255,
+                   255,
+                   100
+                  ]
+                 }
+                },
+                {
+                 "type": "CIMSolidFill",
+                 "enable": true,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   49,
+                   130,
+                   189,
+                   100
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "scaleSymbolsProportionally": true,
+            "respectFrame": true
+           }
+          ],
+          "haloSize": 1,
+          "scaleX": 1,
+          "angleAlignment": "Display"
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "COM"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Industrial",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPointSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMVectorMarker",
+            "enable": true,
+            "anchorPointUnits": "Relative",
+            "dominantSizeAxis3D": "Y",
+            "size": 3.12,
+            "billboardMode3D": "FaceNearPlane",
+            "frame": {
+             "xmin": -2,
+             "ymin": -2,
+             "xmax": 2,
+             "ymax": 2
+            },
+            "markerGraphics": [
+             {
+              "type": "CIMMarkerGraphic",
+              "geometry": {
+               "rings": [
+                [
+                 [
+                  2.0,
+                  0.0
+                 ],
+                 [
+                  1.9318,
+                  0.5176
+                 ],
+                 [
+                  1.732,
+                  1.0
+                 ],
+                 [
+                  1.4142,
+                  1.4142
+                 ],
+                 [
+                  1.0,
+                  1.732
+                 ],
+                 [
+                  0.5176,
+                  1.9318
+                 ],
+                 [
+                  0.0,
+                  2.0
+                 ],
+                 [
+                  -0.5176,
+                  1.9318
+                 ],
+                 [
+                  -1.0,
+                  1.732
+                 ],
+                 [
+                  -1.4142,
+                  1.4142
+                 ],
+                 [
+                  -1.732,
+                  1.0
+                 ],
+                 [
+                  -1.9318,
+                  0.5176
+                 ],
+                 [
+                  -2.0,
+                  0.0
+                 ],
+                 [
+                  -1.9318,
+                  -0.5176
+                 ],
+                 [
+                  -1.732,
+                  -1.0
+                 ],
+                 [
+                  -1.4142,
+                  -1.4142
+                 ],
+                 [
+                  -1.0,
+                  -1.732
+                 ],
+                 [
+                  -0.5176,
+                  -1.9318
+                 ],
+                 [
+                  -0.0,
+                  -2.0
+                 ],
+                 [
+                  0.5176,
+                  -1.9318
+                 ],
+                 [
+                  1.0,
+                  -1.732
+                 ],
+                 [
+                  1.4142,
+                  -1.4142
+                 ],
+                 [
+                  1.732,
+                  -1.0
+                 ],
+                 [
+                  1.9318,
+                  -0.5176
+                 ],
+                 [
+                  2.0,
+                  -0.0
+                 ]
+                ]
+               ]
+              },
+              "symbol": {
+               "type": "CIMPolygonSymbol",
+               "symbolLayers": [
+                {
+                 "type": "CIMSolidStroke",
+                 "enable": true,
+                 "width": 0.6,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   255,
+                   255,
+                   255,
+                   100
+                  ]
+                 }
+                },
+                {
+                 "type": "CIMSolidFill",
+                 "enable": true,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   117,
+                   107,
+                   177,
+                   100
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "scaleSymbolsProportionally": true,
+            "respectFrame": true
+           }
+          ],
+          "haloSize": 1,
+          "scaleX": 1,
+          "angleAlignment": "Display"
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "IND"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "CIMUniqueValueClass",
+        "label": "Public",
+        "patch": "Default",
+        "symbol": {
+         "type": "CIMSymbolReference",
+         "symbol": {
+          "type": "CIMPointSymbol",
+          "symbolLayers": [
+           {
+            "type": "CIMVectorMarker",
+            "enable": true,
+            "anchorPointUnits": "Relative",
+            "dominantSizeAxis3D": "Y",
+            "size": 3.12,
+            "billboardMode3D": "FaceNearPlane",
+            "frame": {
+             "xmin": -2,
+             "ymin": -2,
+             "xmax": 2,
+             "ymax": 2
+            },
+            "markerGraphics": [
+             {
+              "type": "CIMMarkerGraphic",
+              "geometry": {
+               "rings": [
+                [
+                 [
+                  2.0,
+                  0.0
+                 ],
+                 [
+                  1.9318,
+                  0.5176
+                 ],
+                 [
+                  1.732,
+                  1.0
+                 ],
+                 [
+                  1.4142,
+                  1.4142
+                 ],
+                 [
+                  1.0,
+                  1.732
+                 ],
+                 [
+                  0.5176,
+                  1.9318
+                 ],
+                 [
+                  0.0,
+                  2.0
+                 ],
+                 [
+                  -0.5176,
+                  1.9318
+                 ],
+                 [
+                  -1.0,
+                  1.732
+                 ],
+                 [
+                  -1.4142,
+                  1.4142
+                 ],
+                 [
+                  -1.732,
+                  1.0
+                 ],
+                 [
+                  -1.9318,
+                  0.5176
+                 ],
+                 [
+                  -2.0,
+                  0.0
+                 ],
+                 [
+                  -1.9318,
+                  -0.5176
+                 ],
+                 [
+                  -1.732,
+                  -1.0
+                 ],
+                 [
+                  -1.4142,
+                  -1.4142
+                 ],
+                 [
+                  -1.0,
+                  -1.732
+                 ],
+                 [
+                  -0.5176,
+                  -1.9318
+                 ],
+                 [
+                  -0.0,
+                  -2.0
+                 ],
+                 [
+                  0.5176,
+                  -1.9318
+                 ],
+                 [
+                  1.0,
+                  -1.732
+                 ],
+                 [
+                  1.4142,
+                  -1.4142
+                 ],
+                 [
+                  1.732,
+                  -1.0
+                 ],
+                 [
+                  1.9318,
+                  -0.5176
+                 ],
+                 [
+                  2.0,
+                  -0.0
+                 ]
+                ]
+               ]
+              },
+              "symbol": {
+               "type": "CIMPolygonSymbol",
+               "symbolLayers": [
+                {
+                 "type": "CIMSolidStroke",
+                 "enable": true,
+                 "width": 0.6,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   255,
+                   255,
+                   255,
+                   100
+                  ]
+                 }
+                },
+                {
+                 "type": "CIMSolidFill",
+                 "enable": true,
+                 "color": {
+                  "type": "CIMRGBColor",
+                  "values": [
+                   49,
+                   163,
+                   84,
+                   100
+                  ]
+                 }
+                }
+               ]
+              }
+             }
+            ],
+            "scaleSymbolsProportionally": true,
+            "respectFrame": true
+           }
+          ],
+          "haloSize": 1,
+          "scaleX": 1,
+          "angleAlignment": "Display"
+         }
+        },
+        "visible": true,
+        "values": [
+         {
+          "type": "CIMUniqueValue",
+          "fieldValues": [
+           "PUB"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

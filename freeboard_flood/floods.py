@@ -1,3 +1,4 @@
+import importlib.util
 from dataclasses import dataclass
 
 import geopandas as gpd
@@ -304,32 +305,14 @@ def _subdivide(gdf, crs, max_vertices=256, cell_m=500.0):
 
 
 def load_wse_lines(specs, frame, crs, base_dir, log):
-    from .data import layer_crs
+    from .femaprofiles import read_profiles
 
-    specs = specs if isinstance(specs, list) else [specs]
-    frames = []
-    for spec in specs:
-        src = parse_source(spec, base_dir)
-        src_crs = layer_crs(src)
-        bbox = tuple(gpd.GeoSeries([frame], crs=crs).to_crs(src_crs).total_bounds) if src_crs else None
-        gdf = read_vector(src, bbox=bbox)
-        cols = {c.upper(): c for c in gdf.columns}
-        field = next((cols[c] for c in ("WSE_FT", "WSEL_REG", "ELEV") if c in cols), None)
-        if field is None:
-            raise FreeBoardError(
-                f"{src.label} has no water surface field (WSEL_REG on cross-sections, ELEV on BFE lines)."
-            )
-        wse = pd.to_numeric(gdf[field], errors="coerce")
-        if "LEN_UNIT" in cols and field != cols.get("WSE_FT"):
-            metres = gdf[cols["LEN_UNIT"]].fillna("").astype(str).str.upper().str.startswith("MET")
-            wse = wse.where(~metres, wse * FT_PER_M)
-        gdf = gpd.GeoDataFrame({"WSE_FT": wse}, geometry=gdf.geometry.values, crs=gdf.crs)
-        frames.append(gdf[(gdf["WSE_FT"] > -8000) & gdf.geometry.notna()].to_crs(crs))
-    out = (
-        gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=crs)
-        if frames
-        else gpd.GeoDataFrame({"WSE_FT": []}, geometry=[], crs=crs)
-    )
+    out = read_profiles(specs, frame, crs, base_dir).get(100)
+    if out is None:
+        raise FreeBoardError(
+            "The FEMA water surface lines have no 1% elevations (WSEL_REG on cross-sections, ELEV on BFE lines, "
+            "or a 1 Percent Chance profile)."
+        )
     log.info(f"  FEMA water surface: {len(out):,} cross-sections and BFE lines")
     return out
 
@@ -356,7 +339,59 @@ def _components(n, a, b):
         return np.array([find(i) for i in range(n)])
 
 
-def interpolate_wse(points, zones, lines, max_dist_ft=3000.0):
+def _surface(xy, z, pts):
+    from scipy.interpolate import LinearNDInterpolator
+    from scipy.spatial import QhullError
+
+    try:
+        return LinearNDInterpolator(xy, z)(pts)
+    except (QhullError, ValueError):
+        return np.full(len(pts), np.nan)
+
+
+def interpolate_wse(points, zones, lines, max_dist_ft=3000.0, spacing_ft=30.0):
+    from .prepare import metres_per_unit
+
+    n = len(points)
+    out = np.full(n, np.nan)
+    if n == 0 or len(lines) == 0 or len(zones) == 0:
+        return out
+    if importlib.util.find_spec("scipy") is None:
+        return _two_nearest(points, zones, lines, max_dist_ft)
+    zgeoms = shapely.make_valid(zones.geometry.values)
+    ztree = shapely.STRtree(zgeoms)
+    za, zb = ztree.query(zgeoms, predicate="intersects")
+    comp = _components(len(zgeoms), za, zb)
+    p_i, p_z = ztree.query(points.geometry.values, predicate="intersects")
+    if len(p_i) == 0:
+        return out
+    first = np.unique(p_i, return_index=True)[1]
+    pt_blob = np.full(n, -1)
+    pt_blob[p_i[first]] = comp[p_z[first]]
+    l_i, l_z = ztree.query(lines.geometry.values, predicate="intersects")
+    l_blob = comp[l_z]
+    unit = metres_per_unit(points.crs)
+    reach = max_dist_ft * 0.3048 / unit
+    step = spacing_ft * 0.3048 / unit
+    wse = lines["WSE_FT"].to_numpy("float64")
+    pxy = shapely.get_coordinates(points.geometry.values)
+    for blob in np.unique(pt_blob[pt_blob >= 0]):
+        lids = np.unique(l_i[l_blob == blob])
+        if len(lids) == 0:
+            continue
+        pid = np.flatnonzero(pt_blob == blob)
+        geoms = lines.geometry.values[lids]
+        tree = shapely.STRtree(geoms)
+        q_p, q_l = tree.query_nearest(points.geometry.values[pid], max_distance=reach, all_matches=False)
+        near = np.full(len(pid), np.nan)
+        near[q_p] = wse[lids][q_l]
+        xy, owner = shapely.get_coordinates(shapely.segmentize(geoms, step), return_index=True)
+        tin = _surface(xy, wse[lids][owner], pxy[pid]) if len(lids) > 1 else np.full(len(pid), np.nan)
+        out[pid] = np.where(np.isfinite(near), np.where(np.isfinite(tin), tin, near), np.nan)
+    return out
+
+
+def _two_nearest(points, zones, lines, max_dist_ft):
     from .prepare import metres_per_unit
 
     n = len(points)

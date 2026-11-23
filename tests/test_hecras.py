@@ -12,9 +12,7 @@ from freeboard_flood import FreeBoardError, hecras, run
 
 h5py = pytest.importorskip("h5py")
 
-_spec = importlib.util.spec_from_file_location(
-    "make_synthetic", Path(__file__).resolve().parents[1] / "sample_data" / "synthetic" / "make_synthetic.py"
-)
+_spec = importlib.util.spec_from_file_location("square_world", Path(__file__).resolve().parent / "square_world.py")
 synthetic = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(synthetic)
 X0, Y0, CRS = synthetic.X0, synthetic.Y0, synthetic.CRS

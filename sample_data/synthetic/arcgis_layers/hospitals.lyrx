@@ -1,0 +1,234 @@
+{
+ "type": "CIMLayerDocument",
+ "version": "3.1.0",
+ "build": 41833,
+ "layers": [
+  "CIMPATH=freeboard_sample/hospitals.json"
+ ],
+ "layerDefinitions": [
+  {
+   "type": "CIMFeatureLayer",
+   "name": "Hospitals",
+   "uRI": "CIMPATH=freeboard_sample/hospitals.json",
+   "expanded": false,
+   "layerType": "Operational",
+   "showLegends": true,
+   "visibility": true,
+   "displayCacheType": "Permanent",
+   "maxDisplayCacheAge": 5,
+   "showPopups": true,
+   "serviceLayerID": -1,
+   "refreshRate": -1,
+   "refreshRateUnit": "esriTimeUnitsSeconds",
+   "autoGenerateFeatureTemplates": true,
+   "featureTable": {
+    "type": "CIMFeatureTable",
+    "displayField": "NAME",
+    "editable": true,
+    "dataConnection": {
+     "type": "CIMStandardDataConnection",
+     "workspaceConnectionString": "AUTHENTICATION_MODE=OSA;DATABASE=..\\cedar_fork.gpkg",
+     "workspaceFactory": "Sql",
+     "dataset": "main.hospitals",
+     "datasetType": "esriDTFeatureClass"
+    },
+    "studyAreaSpatialRel": "esriSpatialRelUndefined",
+    "searchOrder": "esriSearchOrderSpatial"
+   },
+   "htmlPopupEnabled": true,
+   "selectable": true,
+   "featureCacheType": "Session",
+   "renderer": {
+    "type": "CIMSimpleRenderer",
+    "patch": "Default",
+    "symbol": {
+     "type": "CIMSymbolReference",
+     "symbol": {
+      "type": "CIMPointSymbol",
+      "symbolLayers": [
+       {
+        "type": "CIMVectorMarker",
+        "enable": true,
+        "anchorPointUnits": "Relative",
+        "dominantSizeAxis3D": "Y",
+        "size": 11.91,
+        "billboardMode3D": "FaceNearPlane",
+        "frame": {
+         "xmin": -2,
+         "ymin": -2,
+         "xmax": 2,
+         "ymax": 2
+        },
+        "markerGraphics": [
+         {
+          "type": "CIMMarkerGraphic",
+          "geometry": {
+           "rings": [
+            [
+             [
+              -0.64,
+              -2.0
+             ],
+             [
+              -0.64,
+              -0.64
+             ],
+             [
+              -2.0,
+              -0.64
+             ],
+             [
+              -2.0,
+              0.64
+             ],
+             [
+              -0.64,
+              0.64
+             ],
+             [
+              -0.64,
+              2.0
+             ],
+             [
+              0.64,
+              2.0
+             ],
+             [
+              0.64,
+              0.64
+             ],
+             [
+              2.0,
+              0.64
+             ],
+             [
+              2.0,
+              -0.64
+             ],
+             [
+              0.64,
+              -0.64
+             ],
+             [
+              0.64,
+              -2.0
+             ],
+             [
+              -0.64,
+              -2.0
+             ]
+            ]
+           ]
+          },
+          "symbol": {
+           "type": "CIMPolygonSymbol",
+           "symbolLayers": [
+            {
+             "type": "CIMSolidStroke",
+             "enable": true,
+             "width": 0.6,
+             "color": {
+              "type": "CIMRGBColor",
+              "values": [
+               255,
+               255,
+               255,
+               100
+              ]
+             }
+            },
+            {
+             "type": "CIMSolidFill",
+             "enable": true,
+             "color": {
+              "type": "CIMRGBColor",
+              "values": [
+               215,
+               25,
+               28,
+               100
+              ]
+             }
+            }
+           ]
+          }
+         }
+        ],
+        "scaleSymbolsProportionally": true,
+        "respectFrame": true
+       }
+      ],
+      "haloSize": 1,
+      "scaleX": 1,
+      "angleAlignment": "Display"
+     }
+    }
+   },
+   "labelVisibility": true,
+   "labelClasses": [
+    {
+     "type": "CIMLabelClass",
+     "expression": "$feature.NAME",
+     "expressionEngine": "Arcade",
+     "name": "Default",
+     "priority": -1,
+     "visibility": true,
+     "textSymbol": {
+      "type": "CIMSymbolReference",
+      "symbol": {
+       "type": "CIMTextSymbol",
+       "fontFamilyName": "Arial",
+       "fontStyleName": "Bold",
+       "height": 8,
+       "haloSize": 1,
+       "haloSymbol": {
+        "type": "CIMPolygonSymbol",
+        "symbolLayers": [
+         {
+          "type": "CIMSolidFill",
+          "enable": true,
+          "color": {
+           "type": "CIMRGBColor",
+           "values": [
+            255,
+            255,
+            255,
+            100
+           ]
+          }
+         }
+        ]
+       },
+       "symbol": {
+        "type": "CIMPolygonSymbol",
+        "symbolLayers": [
+         {
+          "type": "CIMSolidFill",
+          "enable": true,
+          "color": {
+           "type": "CIMRGBColor",
+           "values": [
+            30,
+            30,
+            30,
+            100
+           ]
+          }
+         }
+        ]
+       }
+      }
+     },
+     "maplexLabelPlacementProperties": {
+      "type": "CIMMaplexLabelPlacementProperties",
+      "featureType": "Point"
+     },
+     "standardLabelPlacementProperties": {
+      "type": "CIMStandardLabelPlacementProperties",
+      "featureType": "Point"
+     }
+    }
+   ]
+  }
+ ]
+}

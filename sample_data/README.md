@@ -4,60 +4,88 @@ Four datasets for trying FreeBoard and checking that it gives the right answers.
 
 ## synthetic/
 
-A 1 km × 1 km square watershed in UTM zone 14N where every answer can be worked out by
-hand. Small enough to run in a few seconds, so use it to check that the toolbox or plugin
-works before running a real watershed.
+Cedar Fork Creek, a fictional watershed and town in Lacy County, Texas: a full, realistic data set
+for every input FreeBoard takes, built from scratch so it can be shared freely and rebuilt exactly.
+It sits in UTM zone 14N on open rangeland, so a basemap under it shows nothing that matches. Use it
+to check an install, to learn the tools, and to demo every route without downloading anything.
+
+![Cedar Fork Creek overview](synthetic/overview.png)
+
+**The place.** A 65 km² (16,000-acre) watershed: Cedar Fork Creek and four tributaries in valleys cut
+into rolling uplands, with a downtown on the high bank, older gridded neighborhoods reaching down
+toward the creek, newer curving subdivisions on higher ground, a mobile home park, a state highway with
+commercial and industrial frontage, rural homes and barns, and three hospitals within reach.
 
 | File | Contents |
 |---|---|
-| `synthetic.gpkg` | `watershed`, `flood_10yr`, `flood_100yr`, `fema_zones`, `buildings`, `block_groups`, `roads`, `hospitals` |
-| `depth_10yr.tif`, `depth_100yr.tif` | The same two floods as depth grids, in feet: 2 ft inside the flood, 0.5 ft outside |
-| `make_synthetic.py` | Rebuilds the files above. The unit tests use it too |
+| `cedar_fork.gpkg` | 20 layers, listed below, with map styles QGIS applies automatically |
+| `depth_10yr.tif` … `depth_500yr.tif` | Maximum depth (feet) for the 10-, 25-, 50-, 100- and 500-yr floods, rendered from the HEC-RAS plans the way RAS Mapper exports them |
+| `hecras/CedarFork.p01.hdf` … `p05.hdf` | HEC-RAS 2D plan results for the same five floods (18,437 cells of 30 m, SI units, projection recorded) |
+| `ground_dem.tif`, `hillshade.tif` | 10 m terrain in meters (like USGS 3DEP) and its hillshade |
+| `*.qml` | QGIS styles for the rasters, loaded automatically |
+| `arcgis_layers/*.lyrx` | ArcGIS Pro layer files with the same symbology |
+| `overview.png` | The map above |
+| `make_synthetic.py`, `cedarfork/` | Rebuild everything: `python sample_data/synthetic/make_synthetic.py` (about a minute; needs scipy, h5py and shapely 2.1 or later) |
 
-The three buildings are one-story homes without basements (NSI occupancy `RES1-1SNB`) worth
-$100,000 plus $50,000 contents, first floor 1 ft above ground. The watershed layer includes a
-tiny sliver polygon on purpose, so a run should warn that it was dropped. `flood_100yr` is two
-overlapping polygons on purpose, so the overlap must be counted once.
-
-**Stage 1, exposure** (extent polygons or depth grids, minimum depth 1 ft):
-
-| Event | Buildings | People | Housing units | Road miles | Hospitals | Flooded acres |
-|---|---|---|---|---|---|---|
-| 10-yr | 1 of 3 | 400 of 1,600 | 160 | 0.1 | 0 of 2 | 49.4 |
-| 100-yr | 2 of 3 | 1,000 of 1,600 | 400 | 0.3 | 1 of 2 | 123.6 |
-
-**Stage 2, loss** (depth grids). Loss counts water at least the minimum depth (1 ft), like
-exposure. Two feet of water is 1 ft above the floor: 23.3% structure and 13.3% contents damage,
-$29,950 per building. The 0.5 ft cells don't count (with minimum depth 0 they would: 7.95% and
-5.25% damage, $10,575 each).
-
-| Event | Buildings damaged | Total loss |
+| Layer | Features | Modeled on |
 |---|---|---|
-| 10-yr | 1 | $29,950 |
-| 100-yr | 2 | $59,900 |
+| `study_area` | 1 | USGS Watershed Boundary Dataset (HUC-12) |
+| `buildings` | 23,245 | USACE National Structure Inventory: occupancy, foundation type and height, stories, square feet, year built, structure and content value, ground elevation, day and night population, FEMA zone, census block |
+| `building_footprints` | 23,245 | Building outlines linked by `fd_id`, for mapping |
+| `block_groups` | 56 | 2020 Census block groups (`POP100`, `HU100`, 68,325 people) |
+| `roads` | 3,602 | Census TIGER/Line edges, split at intersections, with `BRIDGE` = Y on 39 creek crossings |
+| `hospitals`, `schools`, `fire_stations`, `police_stations` | 3, 9, 4, 2 | HIFLD and NCES points with names, addresses, beds and enrollment |
+| `fema_zones`, `fema_wse_lines` | 115, 280 | FEMA National Flood Hazard Layer: floodway, Zones AE, A and X, 125 cross-sections with the 10-, 50-, 100- and 500-yr flood profiles (`WSEL_10PCT`, `WSEL_2PCT`, `WSEL_1PCT`, `WSEL_02PCT`), and 155 BFE lines |
+| `flood_10yr` … `flood_500yr` | 1 each | Flood extent polygons (depth ≥ 1 ft) |
+| `streams`, `city_limits`, `parks`, `hecras_2d_area` | | NHD flowlines and reference layers for maps |
 
-Expected annual loss: 0.09 × ($29,950 + $59,900) / 2 + 0.01 × $59,900 = **$4,642 per year**.
+The FEMA map is deliberately an older, lower study than the HEC-RAS model (its 100-yr flood stage,
+measured from the creek bed, is 7% lower), as in many real towns, so the two routes disagree in a
+realistic way.
 
-**Stage 3, hospital access.** Main St runs along y = 500 m. Wet General sits by the road at
-x = 300 m and Dry General at x = 800 m.
+**Expected results** (`examples/synthetic_depth.json`; depth at least 1 ft, 100 ft road closure):
 
-| Event | Buildings cut off | People cut off | Hospitals flooded |
+| Event | Buildings | People | Road miles | Loss | Buildings cut off from a hospital |
+|---|---|---|---|---|---|
+| 10-yr | 7 | 2,849 | 7.9 | $1.7M | 27 |
+| 25-yr | 252 | 4,071 | 12.7 | $7.3M | 273 |
+| 50-yr | 456 | 4,959 | 16.0 | $23.3M | 476 |
+| 100-yr | 641 | 5,744 | 19.0 | $41.5M | 667 |
+| 500-yr | 1,084 | 7,179 | 24.4 | $103.6M | 1,041 |
+
+Expected annual loss $1.69M per year. Lamar Middle School is in the 50-yr floodplain; no hospital
+floods. The HEC-RAS route (`synthetic_hecras.json`) gives the same numbers, the extent polygons
+(`synthetic_extents.json`) the same exposure and access. People exposed comes from areal weighting
+of block groups, so it counts everyone in a block group's flooded share of land, not only the 641
+flooded buildings.
+
+**FEMA route** (`examples/synthetic_fema.json`): the cross-sections carry the flood study's four
+profiles, so FreeBoard maps a depth grid for each from `ground_dem.tif`:
+
+| Event | Buildings | Loss | Buildings cut off from a hospital |
 |---|---|---|---|
-| 10-yr | 1 (the building at x = 100 m) | 500 | 0 |
-| 100-yr | 2 | 1,000 | 1 (Wet General) |
+| 10-yr | 33 | $2.6M | 39 |
+| 50-yr | 267 | $12.5M | 268 |
+| 100-yr | 386 | $24.6M | 404 |
+| 500-yr | 809 | $78.6M | 804 |
 
-**FEMA route** (`fema_zones`: zone AE with base flood elevation 102 ft over x 0–500, a 0.2% zone
-over x 500–900; ground at 100 ft): 100-yr 2 buildings and 1,000 people exposed, 2 ft of water,
-$59,900 loss; 500-yr 3 buildings and 1,480 people exposed; expected annual loss $599 per year.
+Expected annual loss $1.36M per year. With only the 1% elevations (drop the `WSEL_` columns, or
+leave out the ground elevation raster), the FEMA route falls back to the zones: 639 buildings in the
+1% zones, 417 damaged, $25.4M; 1,124 in the 1% and 0.2% zones.
 
-To try it in ArcGIS Pro or QGIS, add the layers to a map and run the tool with:
-* Study area: `watershed`
-* Flood layers: `flood_10yr`, `flood_100yr` (or the two depth grids), return periods `10, 100`;
-  or flood input type FEMA flood zones with `fema_zones`
-* Buildings `buildings`, block groups `block_groups`, roads `roads`, hospitals `hospitals`
+To try it in ArcGIS Pro or QGIS, add the layers and run the tool with:
+* Study area: `study_area`
+* Flood input: the five `depth_*.tif` grids (return periods 10, 25, 50, 100, 500); or the `flood_*yr`
+  layers; or FEMA flood zones with `fema_zones`, `fema_wse_lines` and `ground_dem.tif` (meters); or
+  HEC-RAS plan results with the five `.hdf` files and `ground_dem.tif` (meters)
+* Buildings `buildings`, block groups `block_groups`, roads `roads`, facilities `hospitals`, `schools`,
+  `fire_stations`, `police_stations`
 
-From the command line: `python -m freeboard_flood examples/synthetic_depth.json`
-(or `synthetic_extents.json`, `synthetic_fema.json`).
+In QGIS the GeoPackage layers and rasters open already styled. In ArcGIS Pro, add the `.lyrx` files
+from `arcgis_layers/` (or use *Apply Symbology From Layer* with one of them on a layer you already added).
+
+The unit tests use a separate 1 km square in `tests/square_world.py` whose answers can be checked
+by hand.
 
 ## white_rock_creek/
 
@@ -117,8 +145,8 @@ Run it with `python -m freeboard_flood examples/little_sugar_creek_fema.json` (a
 Mecklenburg County flood map shows no separate 0.2% annual-chance zone along Little Sugar Creek,
 so the 500-yr results repeat the 100-yr ones.
 
-**Expected 100-yr results:** 842 of 58,099 buildings and 14,128 people in the floodplain; 591
-buildings damaged, $163.8M; expected annual loss $1.64M per year (a floor: FEMA gives the 100-yr
+**Expected 100-yr results:** 842 of 58,099 buildings and 14,128 people in the floodplain; 594
+buildings damaged, $166.2M; expected annual loss $1.66M per year (a floor: FEMA gives the 100-yr
 flood elevation only); 1,078 buildings (about 4,900 people) without a dry road to a hospital.
 
 ## vermilion_river/
@@ -146,10 +174,10 @@ including the 3DEP download).
 | 500-yr | 3,262 | 129 | 2,162 | 12.4 | $16.2M | 1,447 |
 
 Expected annual loss $1.56M per year. On the FEMA route the same area has 4,519 buildings in the 1%
-zones and a $134.6M 100-yr loss: across this flat ground FEMA's 1% zones cover about 9,000 acres,
+zones and a $123.6M 100-yr loss: across this flat ground FEMA's 1% zones cover about 9,000 acres,
 almost three times what these design storms put 1 ft of water on. The two describe different
 things (a regulatory floodplain against one modeled storm), which is why FreeBoard takes either.
 
 These files are too large for a normal Git commit, so `.gitignore` leaves the White Rock Creek,
-Little Sugar Creek and Vermilion River data out. Publish them as a zip on a GitHub release if
+Little Sugar Creek and Vermilion River data out; the synthetic data ships with the code. Publish them as a zip on a GitHub release if
 others need them.

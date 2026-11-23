@@ -1,32 +1,50 @@
 {
   "study_area": {
-    "path": "../sample_data/synthetic/synthetic.gpkg",
-    "layer": "watershed"
+    "path": "../sample_data/synthetic/cedar_fork.gpkg",
+    "layer": "study_area"
   },
   "crs": "auto",
   "flood": {
     "fema_zones": {
-      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "path": "../sample_data/synthetic/cedar_fork.gpkg",
       "layer": "fema_zones"
-    }
+    },
+    "fema_wse_lines": {
+      "path": "../sample_data/synthetic/cedar_fork.gpkg",
+      "layer": "fema_wse_lines"
+    },
+    "ground_elevation": "../sample_data/synthetic/ground_dem.tif",
+    "ground_units": "meters"
   },
   "layers": {
     "buildings": {
-      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "path": "../sample_data/synthetic/cedar_fork.gpkg",
       "layer": "buildings"
     },
     "block_groups": {
-      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "path": "../sample_data/synthetic/cedar_fork.gpkg",
       "layer": "block_groups"
     },
     "roads": {
-      "path": "../sample_data/synthetic/synthetic.gpkg",
+      "path": "../sample_data/synthetic/cedar_fork.gpkg",
       "layer": "roads"
     },
     "facilities": {
       "Hospitals": {
-        "path": "../sample_data/synthetic/synthetic.gpkg",
+        "path": "../sample_data/synthetic/cedar_fork.gpkg",
         "layer": "hospitals"
+      },
+      "Schools": {
+        "path": "../sample_data/synthetic/cedar_fork.gpkg",
+        "layer": "schools"
+      },
+      "Fire stations": {
+        "path": "../sample_data/synthetic/cedar_fork.gpkg",
+        "layer": "fire_stations"
+      },
+      "Police stations": {
+        "path": "../sample_data/synthetic/cedar_fork.gpkg",
+        "layer": "police_stations"
       }
     }
   },

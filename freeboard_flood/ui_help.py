@@ -45,7 +45,8 @@ PARAMS = {
         "RAS Mapper depth exports; cells at least as deep as the minimum depth count as flooded. "
         "Flood extent polygons: the flooded area already drawn as polygons, such as a HEC-RAS "
         "inundation boundary (no depth, so no dollar loss). FEMA flood zones: the flood hazard zones "
-        "layer of a FEMA flood map; the 1% zones become the 100-yr event and the 0.2% zones the 500-yr event. "
+        "layer of a FEMA flood map; the 1% zones become the 100-yr event and the 0.2% zones the 500-yr event, "
+        "or, when the cross-sections carry the flood study's profiles, a depth grid for each profile. "
         "HEC-RAS plan results: computed 2D plans (ProjectName.pNN.hdf) read directly, with no RAS Mapper export.",
     ),
     "events_rasters": (
@@ -102,21 +103,26 @@ PARAMS = {
         "Center or Download National Data. Zones A, AE, AH, AO and V make up the 100-yr (1%) event; "
         "those plus the shaded X zones (0.2%) make up the 500-yr event. Depth for dollar loss comes "
         "from each zone's base flood elevation (STATIC_BFE) minus the ground elevation, or from the "
-        "zone's depth in AO zones.",
+        "zone's depth in AO zones. With flood profiles on the cross-sections and a ground elevation "
+        "raster, every profile (10, 25, 50, 100 and 500-yr, whichever the study has) becomes its own event.",
     ),
     "fema_wse": (
         "FEMA cross-sections and BFE lines",
         "Optional but needed for dollar loss along streams: FEMA cross-sections (S_XS, with the 1% water "
         "surface in WSEL_REG) and/or base flood elevation lines (S_BFE, ELEV), or the fema_wse_lines layer "
         "from Download National Data. Most riverine AE zones carry no single flood elevation, so the 1% "
-        "water surface at each building is interpolated between the two nearest lines crossing the same "
-        "floodplain, weighted by distance.",
+        "water surface is interpolated linearly between the lines crossing the same floodplain. "
+        "Cross-sections may also carry the Flood Insurance Study's other profiles, as WSEL_10PCT, "
+        "WSEL_4PCT, WSEL_2PCT, WSEL_1PCT and WSEL_02PCT fields or as the FIRM database's L_XS_Elev table "
+        "joined one row per profile (EVENT_TYP, WSEL); with a ground elevation raster each profile "
+        "becomes a depth grid and its own flood event.",
     ),
     "ground_dem": (
         "Ground elevation raster",
         "Optional. A DEM used for ground elevation under each building when working out depth in FEMA "
         "zones (depth = base flood elevation - ground). Leave blank to use the buildings' own ground "
         "elevation field, such as NSI GROUND_ELV. Should be in NAVD 88, like FEMA's elevations. "
+        "Needed to map FEMA flood profiles (10, 50 and 500-yr water surfaces on the cross-sections). "
         "For HEC-RAS plans: the model's own terrain raster (the .tif in its Terrain folder) gives the "
         "same depths as RAS Mapper; leave blank to download USGS 3DEP elevation for the model's area.",
     ),

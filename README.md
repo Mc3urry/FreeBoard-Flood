@@ -40,7 +40,17 @@ so the two programs give the same numbers.
    * **FEMA flood zones** (National Flood Hazard Layer): the 1% annual-chance zones (A, AE, AH, AO,
      V, VE) become the 100-yr event and those plus the 0.2% zones the 500-yr event. Depth at a
      building is the zone's base flood elevation minus the ground elevation (from a DEM, or the
-     building's NSI ground elevation), or the zone's depth in AO zones.
+     building's NSI ground elevation), or the zone's depth in AO zones. Along streams the 1% water
+     surface comes from FEMA cross-sections and BFE lines, interpolated linearly between them (a
+     triangulated surface through the lines in the same floodplain).
+     When the cross-sections also carry the flood study's other profiles (the 10%, 4%, 2% and 0.2%
+     annual-chance water surfaces from the Flood Insurance Study, as columns `WSEL_10PCT`,
+     `WSEL_4PCT`, `WSEL_2PCT`, `WSEL_1PCT`, `WSEL_02PCT`, or as the FIRM database's `L_XS_Elev`
+     table joined to the cross-sections, one row per profile with `EVENT_TYP` and `WSEL`) and a
+     ground elevation raster is given, FreeBoard maps every profile: water surface interpolated
+     between the cross-sections, minus the DEM, inside the 1% zones (the 0.2% profile also in the
+     0.2% zones), never lower than the more frequent profile. The resulting depth grids (10-, 25-,
+     50-, 100- and 500-yr, whichever the study has) then go through the depth-raster route.
    * **HEC-RAS plan results**: computed 2D plans (`ProjectName.pNN.hdf`) read directly, with no
      RAS Mapper step. FreeBoard draws each plan's maximum water surface the way RAS Mapper's
      "Sloping (Cell Corners)" surface does: a water surface on each side of every face from how
@@ -61,7 +71,7 @@ so the two programs give the same numbers.
    curve for its occupancy type; loss = percent damage × value. Expected annual loss (EAL) is the
    area under the loss-versus-annual-chance curve: trapezoids between events, plus the rarest
    event's loss for anything rarer. Floods more frequent than the most frequent event add
-   nothing, so with only a 100-yr event (the FEMA route) EAL is a floor.
+   nothing, so with only a 100-yr event (the FEMA route without flood profiles) EAL is a floor.
 5. **Stage 3, hospital access.** The roads become a network (out to 3 miles past the boundary by
    default). For each event, a road segment (usually one block) is closed when one continuous
    stretch of at least 100 ft of it is in the flood (a setting), and hospitals in the flood are
@@ -81,8 +91,10 @@ so the two programs give the same numbers.
 * Hospital access depends on when a road counts as closed. With rain-on-grid depth rasters, which put
   water on many streets, the share of buildings cut off can range from a few percent to most of the
   watershed as the closure length goes from 200 ft to 0. Report the setting with the result.
-* FEMA zones show where the 1% and 0.2% floods reach, not how deep the 0.2% flood is, so the
-  500-yr FEMA event has exposure but no dollar loss.
+* FEMA zones show where the 1% and 0.2% floods reach, not how deep the 0.2% flood is, so without
+  flood profiles the 500-yr FEMA event has exposure but no dollar loss. With profiles, approximate
+  A zones away from the cross-sections have no flood elevation and are left dry in every profile,
+  and exposure is depth at least the minimum depth rather than inside the zone.
 * HEC-RAS plans: only 2D flow areas are read (not 1D reaches or storage areas), and the surface
   is the plan's maximum water surface in each cell, as RAS Mapper's "Max" depth map shows. With
   3DEP in place of the model's terrain, depths differ wherever the model's terrain was modified
@@ -105,9 +117,9 @@ Every input in both dialogs has a tooltip; the full text is in `freeboard_flood/
 
 ## Sample data
 
-[`sample_data/`](sample_data/README.md) holds a small synthetic watershed whose answers are
-known exactly (use it to check an install), the White Rock Creek, Dallas layers used for the
-regression test, Little Sugar Creek, Charlotte, built entirely from national data, and the
+[`sample_data/`](sample_data/README.md) holds Cedar Fork Creek, a complete synthetic watershed and town
+with every kind of input FreeBoard takes and map styles for both programs (use it to check an install
+and to try every flood route), the White Rock Creek, Dallas layers used for the regression test, Little Sugar Creek, Charlotte, built entirely from national data, and the
 Vermilion River, Lafayette, LA, run straight from a Louisiana Watershed Initiative HEC-RAS model.
 Expected results are in its README.
 
@@ -124,7 +136,7 @@ freeboard_flood/   the engine (no arcpy, no QGIS)
 arcgis/            ArcGIS Pro Python toolbox and its help files
 qgis/freeboard/    QGIS Processing plugin
 examples/          JSON run files for the command line
-sample_data/       synthetic, White Rock Creek and Little Sugar Creek inputs
+sample_data/       synthetic, White Rock Creek, Little Sugar Creek and Vermilion River inputs
 licenses/          licenses of code FreeBoard adapts (rivia, Apache 2.0)
 tests/             unit tests and the White Rock Creek regression checks
 demo/              figure script, figures and pre-run results for the demo
@@ -138,7 +150,7 @@ plans (already in ArcGIS Pro); scipy if present (faster routing). No ArcGIS lice
 ## Tests
 
 ```
-python -m pytest tests/                        # synthetic data, answers known exactly
+python -m pytest tests/                        # exact-answer checks and the synthetic town
 python tests/regression_white_rock.py extents  # White Rock Creek, against the published tables
 python tests/regression_white_rock.py depth
 python tests/regression_white_rock.py hecras   # plan file vs RAS Mapper's depth export, cell by cell
