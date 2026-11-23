@@ -194,6 +194,37 @@ def test_full_run_matches_depth_raster_answers(model):
     assert s.loc["100yr", "road_miles_flooded"] == pytest.approx(500 / 1609.344, abs=0.05)
 
 
+def add_storage_area(path, level_m, flat=True):
+    with h5py.File(path, "a") as f:
+        kinds = [("Name", "S16"), ("Mode", "S32")]
+        f[f"{hecras.SA_GEOMETRY}/Attributes"] = np.array([(b"Pond", b"Elevation Volume")], dtype=kinds)
+        f[f"{hecras.SA_GEOMETRY}/Polygon Info"] = np.array([[0, 4, 0, 1]], dtype="int32")
+        f[f"{hecras.SA_GEOMETRY}/Polygon Points"] = np.array(
+            [(X0 + 600, Y0), (X0 + 900, Y0), (X0 + 900, Y0 + 300), (X0 + 600, Y0 + 300)]
+        )
+        if flat:
+            f[f"{hecras.SA_SUMMARY}/Maximum Water Surface"] = np.array([[level_m], [12.0]], dtype="float32")
+        else:
+            f[f"{hecras.SA_SUMMARY}/Pond/Maximum Water Surface"] = np.array([level_m, 12.0], dtype="float32")
+
+
+@pytest.mark.parametrize("flat", [True, False])
+def test_storage_area_depth(model, flat):
+    path = write_plan(model["dir"] / "Pond.p04.hdf", 500, nx=5)
+    add_storage_area(path, GROUND_M + 3 / 3.28084, flat)
+    plan = hecras.read_plan(path)
+    assert [sa["name"] for sa in plan["storage"]] == ["Pond"]
+    out = str(model["dir"] / f"pond_{flat}.tif")
+    hecras.depth_raster(plan, model["ground"], out, "meters")
+    with rasterio.open(out) as ds:
+        d = ds.read(1)
+        xs, ys = [X0 + 750, X0 + 250, X0 + 750], [Y0 + 150, Y0 + 150, Y0 + 600]
+        rows, cols = rasterio.transform.rowcol(ds.transform, xs, ys)
+    vals = d[np.asarray(rows), np.asarray(cols)]
+    assert vals[0] == pytest.approx(3.0, abs=1e-3) and vals[1] == pytest.approx(2.0, abs=1e-3)
+    assert np.isnan(vals[2])
+
+
 def test_plan_without_projection_uses_terrain_or_asks(model):
     bare = write_plan(model["dir"] / "Bare.p03.hdf", 500, projection=False)
     with pytest.raises(FreeBoardError, match="coordinate system"):

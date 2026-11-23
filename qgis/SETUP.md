@@ -31,13 +31,15 @@ The plugin loads the engine from this repository, so link rather than copy it:
 **Processing Toolbox → FreeBoard** has two algorithms:
 
 * **Download National Data**: a study area layer or HUC-12 codes in, one GeoPackage of national
-  layers out (NSI buildings, FEMA flood zones and flood elevations, block groups, roads, hospitals,
-  schools). Needs internet.
+  layers out (NSI buildings, FEMA flood zones and flood elevations, block groups, roads, streams,
+  hospitals, schools). Needs internet.
 * **Run Flood Risk Assessment**: choose the flood input type. For depth rasters or extent polygons,
   add the flood layers and type their return periods in the same order, for example
   `10, 50, 100, 500`. For FEMA flood zones, choose the zones layer and the cross-sections / BFE
   lines (`fema_wse_lines` from the download); if the cross-sections carry the flood study's 10-, 50-
-  and 500-yr profiles, add a ground elevation raster and each profile runs as its own event. For HEC-RAS plan results, add the computed plans'
+  and 500-yr profiles, add a ground elevation raster and each profile runs as its own event. Add
+  the downloaded `streams` layer so road-stream crossings count as bridges. For HEC-RAS plan
+  results, add the computed plans'
   `ProjectName.pNN.hdf` files and their return periods in the same order, plus the model's terrain
   raster as the ground elevation raster (leave it blank to download USGS 3DEP).
 

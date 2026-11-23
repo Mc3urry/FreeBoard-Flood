@@ -186,6 +186,15 @@ class RunAssessment:
             category=cat,
         )
         roads.filter.list = ["Polyline"]
+        streams = arcpy.Parameter(
+            displayName="Streams (for bridges)",
+            name="streams",
+            datatype="GPFeatureLayer",
+            parameterType="Optional",
+            direction="Input",
+            category=cat,
+        )
+        streams.filter.list = ["Polyline"]
         hosp = arcpy.Parameter(
             displayName="Hospitals",
             name="hospitals",
@@ -285,6 +294,7 @@ class RunAssessment:
             bg,
             popf,
             roads,
+            streams,
             hosp,
             sch,
             run_loss,
@@ -396,7 +406,7 @@ class RunAssessment:
                 "depth_units": p["depth_units"].valueAsText or "feet",
                 "min_depth_ft": float(p["min_depth_ft"].valueAsText) if _has(p["min_depth_ft"]) else 1.0,
             }
-        layers = {key: _path(p[key].value) for key in ("buildings", "block_groups", "roads") if _has(p[key])}
+        layers = {key: _path(p[key].value) for key in ("buildings", "block_groups", "roads", "streams") if _has(p[key])}
         facilities = {
             label: _path(p[key].value)
             for label, key in (("Hospitals", "hospitals"), ("Schools", "schools"))
@@ -440,6 +450,7 @@ class DownloadNationalData:
         ("fema_zones", "FEMA flood zones"),
         ("block_groups", "Census block groups"),
         ("roads", "Roads"),
+        ("streams", "Streams (NHD)"),
         ("hospitals", "Hospitals"),
         ("schools", "Schools"),
     ]
@@ -447,7 +458,7 @@ class DownloadNationalData:
     def __init__(self):
         self.label = "Download National Data"
         self.description = (
-            "Downloads NSI buildings, FEMA flood zones, Census block groups, roads, hospitals and schools "
+            "Downloads NSI buildings, FEMA flood zones, Census block groups, roads, streams, hospitals and schools "
             "for any US study area into one GeoPackage, ready for Run Flood Risk Assessment."
         )
         self.canRunInBackground = True
@@ -553,7 +564,16 @@ class DownloadNationalData:
                 out,
                 [
                     n
-                    for n in ("study_area", "fema_zones", "roads", "block_groups", "buildings", "hospitals", "schools")
+                    for n in (
+                        "study_area",
+                        "fema_zones",
+                        "streams",
+                        "roads",
+                        "block_groups",
+                        "buildings",
+                        "hospitals",
+                        "schools",
+                    )
                     if n in counts
                 ],
             )

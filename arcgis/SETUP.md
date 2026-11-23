@@ -42,12 +42,12 @@ The toolbox has two tools:
 
 * **Download National Data**: give a study area layer or HUC-12 codes and an output `.gpkg`.
   It downloads NSI buildings, FEMA flood zones and flood elevations, Census block groups,
-  roads, hospitals and schools (needs internet; a 50-square-mile watershed takes 5–15 minutes).
+  roads, streams, hospitals and schools (needs internet; a 50-square-mile watershed takes 5–15 minutes).
   If a download is interrupted, run it again with the same output and it resumes.
 * **Run Flood Risk Assessment**: choose the study area and the flood input (depth rasters,
   extent polygons, FEMA flood zones, or HEC-RAS plan results), add whichever exposure layers you have, and pick an
   output `.gpkg`. Dollar loss and hospital access run when their inputs are there; turn them
-  off under *Stages*. Results are added to the map; summary CSVs are written next to the
+  off under *Stages*. Add the downloaded `streams` layer so road-stream crossings count as bridges. Results are added to the map; summary CSVs are written next to the
   GeoPackage.
 * For **HEC-RAS plan results**, add one row per event: the return period and the computed plan's
   `ProjectName.pNN.hdf`. Give the model's terrain raster (the `.tif` in its `Terrain` folder) as

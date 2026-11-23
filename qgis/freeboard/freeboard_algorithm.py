@@ -137,6 +137,7 @@ class RunAssessment(_HelpMixin, QgsProcessingAlgorithm):
         "BLOCK_GROUPS": "block_groups",
         "POP_FIELD": "population_field",
         "ROADS": "roads",
+        "STREAMS": "streams",
         "HOSPITALS": "hospitals",
         "SCHOOLS": "schools",
         "RUN_LOSS": "run_loss",
@@ -217,6 +218,7 @@ class RunAssessment(_HelpMixin, QgsProcessingAlgorithm):
             )
         )
         self._add(QgsProcessingParameterVectorLayer("ROADS", "Roads", [LINE], optional=True))
+        self._add(QgsProcessingParameterVectorLayer("STREAMS", "Streams (for bridges)", [LINE], optional=True))
         self._add(QgsProcessingParameterVectorLayer("HOSPITALS", "Hospitals", [POINT], optional=True))
         self._add(QgsProcessingParameterVectorLayer("SCHOOLS", "Schools", [POINT], optional=True))
         self._add(QgsProcessingParameterBoolean("RUN_LOSS", "Estimate dollar loss", True))
@@ -307,7 +309,12 @@ class RunAssessment(_HelpMixin, QgsProcessingAlgorithm):
 
         layer_cfg = {
             k: _source(lyr(p))
-            for k, p in (("buildings", "BUILDINGS"), ("block_groups", "BLOCK_GROUPS"), ("roads", "ROADS"))
+            for k, p in (
+                ("buildings", "BUILDINGS"),
+                ("block_groups", "BLOCK_GROUPS"),
+                ("roads", "ROADS"),
+                ("streams", "STREAMS"),
+            )
             if lyr(p)
         }
         fac = {n: _source(lyr(p)) for n, p in (("Hospitals", "HOSPITALS"), ("Schools", "SCHOOLS")) if lyr(p)}
@@ -354,6 +361,7 @@ class DownloadNationalData(_HelpMixin, QgsProcessingAlgorithm):
         ("fema_zones", "FEMA flood zones"),
         ("block_groups", "Census block groups"),
         ("roads", "Roads"),
+        ("streams", "Streams (NHD)"),
         ("hospitals", "Hospitals"),
         ("schools", "Schools"),
     ]
@@ -425,7 +433,16 @@ class DownloadNationalData(_HelpMixin, QgsProcessingAlgorithm):
                 out,
                 [
                     n
-                    for n in ("study_area", "fema_zones", "roads", "block_groups", "buildings", "hospitals", "schools")
+                    for n in (
+                        "study_area",
+                        "fema_zones",
+                        "streams",
+                        "roads",
+                        "block_groups",
+                        "buildings",
+                        "hospitals",
+                        "schools",
+                    )
                     if n in counts
                 ],
                 "National",

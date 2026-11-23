@@ -21,7 +21,7 @@ repeat a flood risk assessment for a new area, or rerun one when models or data 
 
 * **Download National Data** gets everything an assessment needs for any US study area
   (a boundary layer or HUC-12 watershed codes): USACE National Structure Inventory buildings,
-  FEMA flood zones, 2020 Census block groups, roads, hospitals and schools.
+  FEMA flood zones, 2020 Census block groups, roads, streams, hospitals and schools.
 * **Run Flood Risk Assessment** runs the three stages.
 
 Both are in the ArcGIS Pro toolbox and the QGIS plugin, and both call the same Python engine,
@@ -42,22 +42,28 @@ so the two programs give the same numbers.
      building is the zone's base flood elevation minus the ground elevation (from a DEM, or the
      building's NSI ground elevation), or the zone's depth in AO zones. Along streams the 1% water
      surface comes from FEMA cross-sections and BFE lines, interpolated linearly between them (a
-     triangulated surface through the lines in the same floodplain).
+     triangulated surface through the lines in the same floodplain). Where FEMA gives no flood
+     elevation (approximate A zones, and the 0.2% flood everywhere) and a ground elevation raster is
+     given, the ground at the zone's edge stands in for the water surface (the median of the nearest
+     edge points, the method FEMA suggests for approximate zones), so the 500-yr event gets depth and
+     dollar loss too. On Cedar Fork this estimate is within 0.7–0.9 ft of the true surface on average.
      When the cross-sections also carry the flood study's other profiles (the 10%, 4%, 2% and 0.2%
      annual-chance water surfaces from the Flood Insurance Study, as columns `WSEL_10PCT`,
      `WSEL_4PCT`, `WSEL_2PCT`, `WSEL_1PCT`, `WSEL_02PCT`, or as the FIRM database's `L_XS_Elev`
      table joined to the cross-sections, one row per profile with `EVENT_TYP` and `WSEL`) and a
      ground elevation raster is given, FreeBoard maps every profile: water surface interpolated
      between the cross-sections, minus the DEM, inside the 1% zones (the 0.2% profile also in the
-     0.2% zones), never lower than the more frequent profile. The resulting depth grids (10-, 25-,
-     50-, 100- and 500-yr, whichever the study has) then go through the depth-raster route.
+     0.2% zones), never lower than the more frequent profile, with the zone-edge estimate filling
+     places the cross-sections don't reach. The resulting depth grids (10-, 25-, 50-, 100- and
+     500-yr, whichever the study has) then go through the depth-raster route.
    * **HEC-RAS plan results**: computed 2D plans (`ProjectName.pNN.hdf`) read directly, with no
      RAS Mapper step. FreeBoard draws each plan's maximum water surface the way RAS Mapper's
      "Sloping (Cell Corners)" surface does: a water surface on each side of every face from how
      the two cells connect hydraulically, a plane fitted at each cell corner through the connected
      faces around it, and RAS Mapper's polygon weights inside each cell. Depth = surface − ground,
      on the model's terrain raster or, if none is given, USGS 3DEP downloaded for the model's area.
-     The depth grids then go through the depth-raster route. On the White Rock Creek 100-yr plan the
+     Storage areas are filled flat at their maximum water surface. The depth grids then go through
+     the depth-raster route. On the White Rock Creek 100-yr plan the
      grid matches RAS Mapper's own depth export on all but 25 of 14.3 million wet cells (mean
      difference 0.000003 ft), and the exposure counts are identical.
 3. **Stage 1, exposure.**
@@ -76,29 +82,26 @@ so the two programs give the same numbers.
    default). For each event, a road segment (usually one block) is closed when one continuous
    stretch of at least 100 ft of it is in the flood (a setting), and hospitals in the flood are
    treated as closed; the shortest road distance from every building to the nearest
-   open hospital is then compared with a dry day. People cut off are estimated by block group:
-   population × the share of its buildings cut off.
+   open hospital is then compared with a dry day. Bridges stay open: roads marked in a `BRIDGE`
+   field, or, without one, the 200 ft of road at every place a road crosses a stream (NHD
+   flowlines), so only flooded approaches close it. People cut off are estimated by block group:
+   population × the share of its buildings cut off. Because the result depends on the closure
+   length, access is rerun at 0, 100 and 200 ft and the range is written out.
 6. **Outputs.** One GeoPackage with the study area, flood extents and every layer with its `FB_`
    fields (`FB_RANK` = the most frequent event that floods a feature, 0 = never), plus
-   `summary_by_event.csv`, `facilities.csv` and `expected_annual_loss.csv`.
+   `summary_by_event.csv`, `facilities.csv`, `expected_annual_loss.csv` and
+   `access_by_closure_length.csv`.
 
 ### Limits to keep in mind
 
-* Damage curves give average damage for a building type; individual buildings vary.
-* Values are NSI replacement-cost estimates, not market or assessed values.
-* Roads are treated as two-way, and a road that crosses the floodplain on a bridge counts as cut
-  unless the roads layer has a `BRIDGE` field marking it.
-* Hospital access depends on when a road counts as closed. With rain-on-grid depth rasters, which put
-  water on many streets, the share of buildings cut off can range from a few percent to most of the
-  watershed as the closure length goes from 200 ft to 0. Report the setting with the result.
-* FEMA zones show where the 1% and 0.2% floods reach, not how deep the 0.2% flood is, so without
-  flood profiles the 500-yr FEMA event has exposure but no dollar loss. With profiles, approximate
-  A zones away from the cross-sections have no flood elevation and are left dry in every profile,
-  and exposure is depth at least the minimum depth rather than inside the zone.
-* HEC-RAS plans: only 2D flow areas are read (not 1D reaches or storage areas), and the surface
-  is the plan's maximum water surface in each cell, as RAS Mapper's "Max" depth map shows. With
-  3DEP in place of the model's terrain, depths differ wherever the model's terrain was modified
-  (channels burned in, structures).
+* Damage curves and NSI values are averages and replacement-cost estimates, not figures for any one
+  building.
+* Automatic bridges assume every stream crossing passes the channel; a low-water crossing that
+  floods over is missed. Roads are treated as two-way.
+* FEMA routes: zone-edge water surfaces are estimates (about a foot of error), and the more
+  frequent profiles (10- to 50-yr) have no estimate in approximate A zones, so they are dry there.
+* HEC-RAS plans: 1D reaches are not read, and depths on 3DEP differ from the model's own terrain
+  where it was modified (channels burned in, structures).
 
 ## Running it
 
@@ -166,6 +169,7 @@ All public US government data, downloaded by Download National Data or supplied 
 | Flood zones and base flood elevations | FEMA National Flood Hazard Layer |
 | Population and housing units | US Census Bureau, 2020 Census block groups (TIGERweb) |
 | Roads | US Census Bureau, TIGER/Line roads (TIGERweb) |
+| Streams (for bridges) | USGS National Hydrography Dataset flowlines |
 | Hospitals | HIFLD Hospitals |
 | Schools | NCES EDGE public and private school locations |
 | Watershed boundaries | USGS Watershed Boundary Dataset (HUC-12) |

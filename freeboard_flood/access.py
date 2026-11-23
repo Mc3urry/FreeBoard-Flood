@@ -8,10 +8,42 @@ from .prepare import metres_per_unit
 
 M_PER_MILE = 1609.344
 SNAP_M = 0.5 * M_PER_MILE
+STREAM_FTYPES = {"460", "558", "336", "STREAMRIVER", "ARTIFICIALPATH", "CANALDITCH"}
+
+
+def stream_crossings(roads, streams, span_ft=200.0):
+    if streams is None or len(streams) == 0 or len(roads) == 0:
+        return None
+    cols = {c.upper(): c for c in streams.columns}
+    if "FTYPE" in cols:
+        ftype = (
+            streams[cols["FTYPE"]]
+            .astype(str)
+            .str.split(".")
+            .str[0]
+            .str.upper()
+            .str.replace(r"[^A-Z0-9]", "", regex=True)
+        )
+        streams = streams[ftype.isin(STREAM_FTYPES) | ftype.isin(["", "NONE", "NAN"])]
+    if len(streams) == 0:
+        return None
+    tree = shapely.STRtree(streams.geometry.values)
+    r_i, s_i = tree.query(roads.geometry.values, predicate="intersects")
+    if len(r_i) == 0:
+        return None
+    pts = shapely.intersection(roads.geometry.values[r_i], streams.geometry.values[s_i])
+    pts = shapely.get_parts(shapely.get_parts(pts))
+    pts = pts[shapely.get_type_id(pts) == 0]
+    if len(pts) == 0:
+        return None
+    radius = span_ft * 0.3048 / 2 / metres_per_unit(roads.crs)
+    zone = shapely.union_all(shapely.buffer(pts, radius, quad_segs=8))
+    shapely.prepare(zone)
+    return zone, len(pts)
 
 
 class RoadNetwork:
-    def __init__(self, roads, bridge=None):
+    def __init__(self, roads, bridge=None, bridge_zone=None):
         mpu = metres_per_unit(roads.crs)
         lines = roads.geometry.values
         parts, part_of = shapely.get_parts(lines, return_index=True)
@@ -31,6 +63,7 @@ class RoadNetwork:
         self.road = road_of_edge[keep]
         self.n_roads = len(lines)
         self.on_bridge = np.zeros(len(self.u), bool) if bridge is None else np.asarray(bridge, bool)[self.road]
+        self.bridge_zone = bridge_zone
         self.n = len(uniq)
         self.nodes = shapely.points(uniq * grid)
         self.tree = shapely.STRtree(self.nodes)
@@ -41,12 +74,22 @@ class RoadNetwork:
         if len(extent) == 0:
             return out
         hit = _hits(self.segments, extent) & ~self.on_bridge
-        if min_closure_ft <= 0 or not hit.any():
+        if not hit.any() or (min_closure_ft <= 0 and self.bridge_zone is None):
             return hit
         e_idx = np.flatnonzero(hit)
         tree = shapely.STRtree(extent.geometry.values)
         a, z = tree.query(self.segments[e_idx], predicate="intersects")
         pieces = shapely.intersection(self.segments[e_idx][a], extent.geometry.values[z])
+        if self.bridge_zone is not None:
+            near = shapely.intersects(pieces, self.bridge_zone)
+            pieces[near] = shapely.difference(pieces[near], self.bridge_zone)
+            keep = shapely.length(pieces) > 0
+            a, pieces = a[keep], pieces[keep]
+            wet = np.zeros(len(e_idx), bool)
+            wet[a] = True
+            hit[e_idx[~wet]] = False
+            if min_closure_ft <= 0 or not hit.any():
+                return hit
         road = self.road[e_idx][a]
         order = np.argsort(road, kind="stable")
         road, pieces = road[order], pieces[order]

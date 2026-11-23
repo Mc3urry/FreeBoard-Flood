@@ -31,13 +31,14 @@ SOURCES = {
     ],
     "hospitals": "https://services.arcgis.com/XG15cJAlne2vxtgt/ArcGIS/rest/services/Hospitals_hifld/FeatureServer/0",
     "dem_3dep": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+    "streams": "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6",
     "schools": [
         "https://services1.arcgis.com/Ua5sjt3LWTPigjyD/arcgis/rest/services/Public_School_Locations_Current/FeatureServer/0",
         "https://services1.arcgis.com/Ua5sjt3LWTPigjyD/arcgis/rest/services/Private_School_Locations_Current/FeatureServer/0",
     ],
 }
 
-DATASETS = ["buildings", "fema_zones", "block_groups", "roads", "hospitals", "schools"]
+DATASETS = ["buildings", "fema_zones", "block_groups", "roads", "streams", "hospitals", "schools"]
 NOT_DRIVABLE = {"S1710", "S1720", "S1820", "S1830"}
 ER_HOSPITAL_TYPES = {"GENERAL ACUTE CARE", "CRITICAL ACCESS", "CHILDREN", "MILITARY"}
 NSI_FIELDS = [
@@ -430,6 +431,19 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
         if len(roads):
             roads = roads[~roads["MTFCC"].isin(NOT_DRIVABLE)]
         save("roads", _clip(roads, buffered).reset_index(drop=True))
+
+    if need("streams"):
+        log.info("Streams (USGS National Hydrography Dataset)")
+        st = _arcgis(
+            SOURCES["streams"],
+            buffered.bounds,
+            where="ftype IN (460, 558, 336)",
+            fields="gnis_name,ftype,fcode,reachcode",
+            log=log,
+            label="stream lines",
+            batch=1000,
+        )
+        save("streams", _clip(st, buffered).reset_index(drop=True) if len(st) else st)
 
     if need("hospitals"):
         log.info("Hospitals (HIFLD)")

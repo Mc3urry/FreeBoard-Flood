@@ -26,10 +26,11 @@ class FloodEvent:
     source: Source
     rank: int = 0
     kind: str = ""
+    edge_depth: bool = False
 
     @property
     def has_depth(self):
-        return self.kind in ("raster", "fema100")
+        return self.kind in ("raster", "fema100") or self.edge_depth
 
     @property
     def annual_chance(self):
@@ -215,7 +216,7 @@ def load_extents(events, area, frame, crs, cfg_flood, log, stats_frame=None):
     return out, stats
 
 
-def depth_at_points(ev, extent, points, cfg_flood, ground_ft=None, wse_ft=None):
+def depth_at_points(ev, extent, points, cfg_flood, ground_ft=None, wse_ft=None, edge_ft=None):
     n = len(points)
     out = np.full(n, np.nan)
     if n == 0 or not ev.has_depth:
@@ -248,8 +249,13 @@ def depth_at_points(ev, extent, points, cfg_flood, ground_ft=None, wse_ft=None):
     zdep = extent["DEPTH"].to_numpy(dtype="float64")[z_idx]
     ground = np.asarray(ground_ft, dtype="float64")[p_idx] if ground_ft is not None else np.full(len(p_idx), np.nan)
     wse = np.asarray(wse_ft, dtype="float64")[p_idx] if wse_ft is not None else np.full(len(p_idx), np.nan)
-    surface = np.where(np.isfinite(bfe), bfe, wse)
-    d = np.where(np.isfinite(surface), surface - ground, zdep)
+    edge = np.asarray(edge_ft, dtype="float64")[p_idx] if edge_ft is not None else np.full(len(p_idx), np.nan)
+    if ev.kind == FEMA_500:
+        d = edge - ground
+    else:
+        surface = np.where(np.isfinite(bfe), bfe, wse)
+        d = np.where(np.isfinite(surface), surface - ground, zdep)
+        d = np.where(np.isfinite(d), d, edge - ground)
     order = np.lexsort((-np.nan_to_num(d, nan=-1e9), p_idx))
     p_sorted, d_sorted = p_idx[order], d[order]
     first = np.r_[True, p_sorted[1:] != p_sorted[:-1]]

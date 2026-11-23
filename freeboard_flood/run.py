@@ -9,7 +9,7 @@ import shapely
 
 from . import exposure as ex
 from . import loss as ls
-from .access import RoadNetwork, hospital_access
+from .access import RoadNetwork, hospital_access, stream_crossings
 from .data import parse_source
 from .errors import FreeBoardError, Log
 from .fields import find_field
@@ -155,6 +155,9 @@ def run(config, emit=None):
 
     if "loss" in stages:
         log.info("Stage 2: dollar loss")
+        fema_dem = bool(flood_cfg.get("ground_elevation")) and any(e.kind == "fema100" for e in events)
+        for e in events:
+            e.edge_depth = fema_dem and e.kind == "fema500"
         depth_events = [e for e in events if e.has_depth]
         inp = ls.building_inputs(b, "buildings", fields_cfg, log) if b is not None else None
         if b is None:
@@ -201,7 +204,21 @@ def run(config, emit=None):
                         "  These FEMA zones have no static base flood elevations. Add FEMA cross-sections or BFE lines "
                         "(Download National Data gets them as fema_wse_lines) to get depths along streams."
                     )
+            edge = {}
+            if fema_dem:
+                from .femaprofiles import edge_levels
+
+                bx, by = b.geometry.x.to_numpy(), b.geometry.y.to_numpy()
+                g_scale = 3.28084 if str(flood_cfg.get("ground_units", "feet")).lower() == "meters" else 1.0
+                for e in events:
+                    if e.kind in ("fema100", "fema500"):
+                        edge[e.name] = edge_levels(extents[e.name].geometry.values, crs, gsrc.path, g_scale, bx, by)
+                log.info(
+                    "  Where FEMA gives no flood elevation (approximate zones, and the 0.2% flood everywhere), the "
+                    "ground elevation at the zone edge stands in for the water surface."
+                )
             losses = {}
+            depths = {}
             for e in events:
                 if not e.has_depth:
                     b[f"FB_DEPTH_{e.name}"] = np.nan
@@ -210,7 +227,10 @@ def run(config, emit=None):
                         {"buildings_damaged": None, "structure_loss": None, "contents_loss": None, "total_loss": None}
                     )
                     continue
-                d = depth_at_points(e, extents[e.name], b, flood_cfg, ground, wse)
+                d = depth_at_points(e, extents[e.name], b, flood_cfg, ground, wse, edge.get(e.name))
+                if e.kind == "fema500" and depths:
+                    d = np.fmax(d, next(iter(depths.values())))
+                depths[e.name] = d
                 s_loss, c_loss = ls.event_loss(inp, d)
                 losses[e.name] = s_loss + c_loss
                 b[f"FB_DEPTH_{e.name}"] = np.round(d, 2)
@@ -295,7 +315,21 @@ def run(config, emit=None):
             if len(roads_net) == 0 or len(hosp) == 0:
                 log.warning("  No roads or no hospitals within reach of the study area: access skipped.")
             else:
-                net = RoadNetwork(roads_net, bridge)
+                zone = None
+                if bridge is None and layers_cfg.get("streams"):
+                    ssrc = parse_source(layers_cfg["streams"], base)
+                    streams = load_layer(ssrc, network_area, crs, "clip", "line", log)
+                    span = float(access_cfg.get("bridge_span_ft", 200.0))
+                    found = stream_crossings(roads_net, streams, span)
+                    if found:
+                        zone, n_cross = found
+                        log.info(
+                            f"  {n_cross:,} road-stream crossings treated as bridges: {span:g} ft of road at each "
+                            "stays open"
+                        )
+                elif bridge is not None:
+                    log.info(f"  {int(bridge.sum()):,} road segments marked as bridges ({br_f})")
+                net = RoadNetwork(roads_net, bridge, zone)
                 if b is not None and len(b):
                     origins, kind = b, "buildings"
                 elif bg is not None and len(bg):
@@ -326,6 +360,7 @@ def run(config, emit=None):
                             b[f"FB_HMI_{e.name}"] = np.where(np.isfinite(res[e.name]), np.round(res[e.name], 2), np.nan)
                             b[f"FB_HCUT_{e.name}"] = cut[e.name].astype(int)
                     people = None
+                    people_cut = None
                     if bg is not None and len(bg):
                         pop = (
                             pd.to_numeric(
@@ -345,10 +380,14 @@ def run(config, emit=None):
                             owner = np.arange(len(bg))
                         valid = (owner >= 0) & base_ok
                         n_in = np.bincount(owner[valid], minlength=len(bg))
+
+                        def people_cut(mask):
+                            n_cut = np.bincount(owner[valid & mask], minlength=len(bg))
+                            return np.where(n_in > 0, n_cut / np.maximum(n_in, 1), 0.0)
+
                         people = {}
                         for e in events:
-                            n_cut = np.bincount(owner[valid & cut[e.name]], minlength=len(bg))
-                            share = np.where(n_in > 0, n_cut / np.maximum(n_in, 1), 0.0)
+                            share = people_cut(cut[e.name])
                             bg[f"FB_HCUTPCT_{e.name}"] = np.round(share * 100, 1)
                             bg[f"FB_HPOPCUT_{e.name}"] = np.round(pop * share, 1)
                             people[e.name] = float((pop * share).sum())
@@ -378,6 +417,37 @@ def run(config, emit=None):
                                 else ""
                             )
                         )
+                    tried = access_cfg.get("sensitivity_ft", [0, 100, 200])
+                    lengths = sorted({float(x) for x in tried} | {min_closure})
+                    if len(lengths) > 1:
+                        rows = []
+                        for length in lengths:
+                            if length == min_closure:
+                                cut_at = cut
+                            else:
+                                res_at, _ = hospital_access(net, origins, hosp, extents, events, length)
+                                cut_at = {e.name: base_ok & ~np.isfinite(res_at[e.name]) for e in events}
+                            for e in events:
+                                rows.append(
+                                    {
+                                        "event": e.name,
+                                        "closure_ft": length,
+                                        f"{kind.replace(' ', '_')}_cut_off": int(cut_at[e.name].sum()),
+                                        "people_cut_off": round(float((pop * people_cut(cut_at[e.name])).sum()))
+                                        if people_cut
+                                        else None,
+                                    }
+                                )
+                        sens = pd.DataFrame(rows)
+                        tables["access_by_closure_length"] = sens
+                        key = f"{kind.replace(' ', '_')}_cut_off"
+                        log.info("  Cut off by road-closure length (sensitivity):")
+                        for e in events:
+                            sub_e = sens[sens["event"] == e.name]
+                            log.info(
+                                f"    {e.name}: "
+                                + ", ".join(f"{n:,} at {c:g} ft" for c, n in zip(sub_e["closure_ft"], sub_e[key]))
+                            )
 
     summary = ex.summarize(
         events, flood_stats, bldg_counts, n_bldg, pop_totals, total_pop, road_miles, total_road_mi, fac_counts

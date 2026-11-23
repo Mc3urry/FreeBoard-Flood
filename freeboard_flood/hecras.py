@@ -1,5 +1,6 @@
 # Portions adapted from rivia (https://github.com/gyanz/rivia), Copyright 2025 Gyan Basyal and
 # WEST Consultants, Inc., under the Apache License 2.0 (licenses/rivia-LICENSE.txt, licenses/rivia-NOTICE.txt).
+# Modified: rewritten with numpy, vectorized, corners-only surface as the default.
 
 import glob
 import os
@@ -12,7 +13,10 @@ from pyproj import CRS, Transformer
 from .errors import FreeBoardError
 
 FT_PER_M = 3.28084
-SUMMARY = "Results/Unsteady/Output/Output Blocks/Base Output/Summary Output/2D Flow Areas"
+SUMMARY_ROOT = "Results/Unsteady/Output/Output Blocks/Base Output/Summary Output"
+SUMMARY = f"{SUMMARY_ROOT}/2D Flow Areas"
+SA_SUMMARY = f"{SUMMARY_ROOT}/Storage Areas"
+SA_GEOMETRY = "Geometry/Storage Areas"
 NODATA = -9999.0
 TOL = 0.001
 HC_NONE, HC_BACKFILL, HC_DEEP, HC_INTERMEDIATE, HC_SHALLOW, HC_LEVEE = range(6)
@@ -63,12 +67,13 @@ def read_plan(path, crs_hint=None):
                 f"{os.path.basename(path)} isn't a HEC-RAS results file. Choose ProjectName.pNN.hdf "
                 "(plan results), not the geometry (.gNN.hdf) or terrain file."
             )
-        if "Geometry/2D Flow Areas/Attributes" not in f:
+        has_2d = "Geometry/2D Flow Areas/Attributes" in f
+        if not has_2d and f"{SA_GEOMETRY}/Attributes" not in f:
             raise FreeBoardError(
-                f"{os.path.basename(path)} has no 2D flow areas. FreeBoard reads 2D (or combined 1D/2D) "
-                "models; for a 1D model export depth grids from RAS Mapper instead."
+                f"{os.path.basename(path)} has no 2D flow areas or storage areas. FreeBoard reads 2D (or combined "
+                "1D/2D) models; for a 1D-only model export depth grids from RAS Mapper instead."
             )
-        if SUMMARY not in f:
+        if SUMMARY_ROOT not in f:
             raise FreeBoardError(f"{os.path.basename(path)} has no results. Compute the plan in HEC-RAS first.")
         wkt = _text(f.attrs.get("Projection", b""))
         crs = CRS.from_wkt(wkt) if wkt else (_rasmap_crs(path) or (CRS.from_user_input(crs_hint) if crs_hint else None))
@@ -85,7 +90,7 @@ def read_plan(path, crs_hint=None):
             else ""
         )
         areas = []
-        attrs = f["Geometry/2D Flow Areas/Attributes"][()]
+        attrs = f["Geometry/2D Flow Areas/Attributes"][()] if has_2d else []
         for row in attrs:
             name = _text(row["Name"])
             n = int(row["Cell Count"])
@@ -138,9 +143,38 @@ def read_plan(path, crs_hint=None):
                 "fp_faces": geo["FacePoints Face and Orientation Values"][()],
             }
             areas.append(area)
-    if not areas:
-        raise FreeBoardError(f"{os.path.basename(path)} has 2D flow areas but no maximum water surface results.")
-    return {"title": title, "crs": crs, "units": units, "areas": areas}
+        storage = _storage_areas(f)
+    if not areas and not storage:
+        raise FreeBoardError(f"{os.path.basename(path)} has no maximum water surface results.")
+    return {"title": title, "crs": crs, "units": units, "areas": areas, "storage": storage}
+
+
+def _storage_areas(f):
+    if f"{SA_GEOMETRY}/Attributes" not in f:
+        return []
+    root = f[SA_GEOMETRY]
+    names = [_text(r["Name"]) for r in root["Attributes"][()]]
+    info = np.asarray(root["Polygon Info"][()]) if "Polygon Info" in root else None
+    pts = np.asarray(root["Polygon Points"][()]) if "Polygon Points" in root else None
+    flat = f.get(f"{SA_SUMMARY}/Maximum Water Surface")
+    out = []
+    for i, name in enumerate(names):
+        if info is None or pts is None:
+            break
+        if flat is not None:
+            vals = np.asarray(flat[()], dtype="float64")
+            wse = vals[0, i] if vals.ndim == 2 else vals[i]
+        else:
+            per = f.get(f"{SA_SUMMARY}/{name}/Maximum Water Surface")
+            if per is None:
+                continue
+            wse = float(np.asarray(per[()], dtype="float64").ravel()[0])
+        start, count = int(info[i, 0]), int(info[i, 1])
+        if count < 3 or not np.isfinite(wse):
+            continue
+        poly = shapely.make_valid(shapely.Polygon(pts[start : start + count, :2]))
+        out.append({"name": name, "wse": float(wse), "polygon": poly})
+    return out
 
 
 def face_wse(cell_wse, cell_min, face_min, face_cells, cell_nfaces):
@@ -409,11 +443,14 @@ def depth_raster(plan, terrain_path, out_path, ground_units="meters", log=None, 
             raise FreeBoardError(f"{terrain_path} has no coordinate system.")
         to_dem = Transformer.from_crs(plan["crs"], dem.crs, always_xy=True)
         to_plan = Transformer.from_crs(dem.crs, plan["crs"], always_xy=True)
-        perims = [
-            shapely.transform(a["perimeter"], lambda xy: np.column_stack(to_dem.transform(xy[:, 0], xy[:, 1])))
-            for a in plan["areas"]
-        ]
-        win = rasterio.windows.from_bounds(*shapely.total_bounds(perims), transform=dem.transform)
+
+        def reproject(g):
+            return shapely.transform(g, lambda xy: np.column_stack(to_dem.transform(xy[:, 0], xy[:, 1])))
+
+        perims = [reproject(a["perimeter"]) for a in plan["areas"]]
+        pools = [(reproject(sa["polygon"]), sa["wse"]) for sa in plan.get("storage", [])]
+        perims_all = perims + [p for p, _ in pools]
+        win = rasterio.windows.from_bounds(*shapely.total_bounds(perims_all), transform=dem.transform)
         win = win.round_offsets().round_lengths().intersection(rasterio.windows.Window(0, 0, dem.width, dem.height))
         transform = dem.window_transform(win)
         h, w = int(win.height), int(win.width)
@@ -454,6 +491,23 @@ def depth_raster(plan, terrain_path, out_path, ground_units="meters", log=None, 
                 depth = wse * w_scale - ground * g_scale
                 depth[bad | (depth < tol_ft)] = np.nan
                 out[rows + r0, cols] = depth
+        if pools:
+            ground = dem.read(1, window=win, masked=False).astype("float64")
+            bad = ~np.isfinite(ground) | ((ground == nodata) if nodata is not None else False)
+            in_2d = (
+                rasterio.features.rasterize(
+                    [(p, 1) for p in perims], out_shape=(h, w), transform=transform, fill=0, dtype="uint8"
+                ).astype(bool)
+                if perims
+                else np.zeros((h, w), bool)
+            )
+            for poly, level in pools:
+                inside = rasterio.features.rasterize(
+                    [(poly, 1)], out_shape=(h, w), transform=transform, fill=0, dtype="uint8"
+                ).astype(bool)
+                depth = level * w_scale - ground * g_scale
+                take = inside & ~in_2d & ~bad & (depth >= tol_ft)
+                out[take] = depth[take]
         profile = {
             "driver": "GTiff",
             "width": w,
@@ -509,13 +563,18 @@ def prepare_events(cfg_flood, base_dir, work_dir, log):
         read.append((p, path, plan, rp))
         log.info(
             f'HEC-RAS plan {os.path.basename(path)} "{plan["title"]}": {len(plan["areas"])} 2D area(s), '
-            f"{sum(len(a['centers']) for a in plan['areas']):,} cells, {plan['units']}"
+            f"{sum(len(a['centers']) for a in plan['areas']):,} cells"
+            + (f", {len(plan['storage'])} storage area(s)" if plan["storage"] else "")
+            + f", {plan['units']}"
         )
     if not terrain:
         from .fetch import dem_3dep
 
         crs = read[0][2]["crs"]
-        bounds = shapely.total_bounds([a["perimeter"] for _, _, pl, _ in read for a in pl["areas"]])
+        bounds = shapely.total_bounds(
+            [a["perimeter"] for _, _, pl, _ in read for a in pl["areas"]]
+            + [sa["polygon"] for _, _, pl, _ in read for sa in pl["storage"]]
+        )
         cell = 10.0 if read[0][2]["units"] == "feet" else 3.0
         terrain = os.path.join(work_dir, "terrain_3dep.tif")
         dem_3dep(bounds, crs, cell, terrain, log)

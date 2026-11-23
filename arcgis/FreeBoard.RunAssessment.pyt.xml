@@ -2,11 +2,11 @@
 <metadata xml:lang="en">
   <Esri>
     <CreaDate>20261123</CreaDate>
-    <CreaTime>14005500</CreaTime>
+    <CreaTime>14412700</CreaTime>
     <ArcGISFormat>1.0</ArcGISFormat>
     <SyncOnce>TRUE</SyncOnce>
     <ModDate>20261123</ModDate>
-    <ModTime>14005500</ModTime>
+    <ModTime>14412700</ModTime>
   </Esri>
   <tool name="RunAssessment" displayname="Run Flood Risk Assessment" toolboxalias="freeboard" xmlns="">
     <parameters>
@@ -71,8 +71,12 @@
         <pythonReference>&lt;p&gt;The block groups' total-population field. Leave blank and FreeBoard looks for POP_TOTAL, B01003_001E, TOTAL_POP, TOTPOP, POP2020, POPULATION or POP (any capitalization).&lt;/p&gt;</pythonReference>
       </param>
       <param name="roads" displayname="Roads" type="Optional" direction="Input" datatype="Feature Layer" expression="roads">
-        <dialogReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap.&lt;/p&gt;</dialogReference>
-        <pythonReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap.&lt;/p&gt;</pythonReference>
+        <dialogReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap. A BRIDGE field (Y/N) marks bridges, which stay open over flood water.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap. A BRIDGE field (Y/N) marks bridges, which stay open over flood water.&lt;/p&gt;</pythonReference>
+      </param>
+      <param name="streams" displayname="Streams (for bridges)" type="Optional" direction="Input" datatype="Feature Layer" expression="streams">
+        <dialogReference>&lt;p&gt;Optional stream lines, such as USGS NHD flowlines (the streams layer from Download National Data). When the roads have no BRIDGE field, every place a road crosses a stream is treated as a bridge or culvert: 200 ft of road there stays open, and only flooding on the approaches beyond it can close the road.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;Optional stream lines, such as USGS NHD flowlines (the streams layer from Download National Data). When the roads have no BRIDGE field, every place a road crosses a stream is treated as a bridge or culvert: 200 ft of road there stays open, and only flooding on the approaches beyond it can close the road.&lt;/p&gt;</pythonReference>
       </param>
       <param name="hospitals" displayname="Hospitals" type="Optional" direction="Input" datatype="Feature Layer" expression="hospitals">
         <dialogReference>&lt;p&gt;Hospital points. Reports how many are in each event's flooded area, with names (from a NAME or FAC_NAME field) in facilities.csv, and are the destinations for hospital access. Include hospitals just outside the study area so routes there count. Source: HIFLD Hospitals.&lt;/p&gt;</dialogReference>
@@ -95,8 +99,8 @@
         <pythonReference>&lt;p&gt;How far past the study area boundary roads and hospitals are used for routing, in miles. Residents often drive out of a watershed to reach a hospital; 3 miles is the default.&lt;/p&gt;</pythonReference>
       </param>
       <param name="min_closure_ft" displayname="Road closure length (ft of a block under water)" type="Optional" direction="Input" datatype="Double" expression="min_closure_ft">
-        <dialogReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number: try 0, 100 and 200 and report the range. 0 closes a road at any water.&lt;/p&gt;</dialogReference>
-        <pythonReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number: try 0, 100 and 200 and report the range. 0 closes a road at any water.&lt;/p&gt;</pythonReference>
+        <dialogReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number, so FreeBoard also reruns access at 0, 100 and 200 ft and writes the range to access_by_closure_length.csv. 0 closes a road at any water.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;How much of a road segment (usually one block) must be under water before it counts as closed, in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number, so FreeBoard also reruns access at 0, 100 and 200 ft and writes the range to access_by_closure_length.csv. 0 closes a road at any water.&lt;/p&gt;</pythonReference>
       </param>
       <param name="output_crs" displayname="Working coordinate system (blank = local UTM zone)" type="Optional" direction="Input" datatype="Coordinate System" expression="output_crs">
         <dialogReference>&lt;p&gt;The coordinate system for measuring areas and lengths and for the output layers. Leave blank to use the UTM zone at the study area's center, which is accurate anywhere in the US. Pick a projected system (such as a State Plane zone) only to match other work; latitude/longitude systems are rejected.&lt;/p&gt;</dialogReference>

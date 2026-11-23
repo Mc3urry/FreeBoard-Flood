@@ -168,7 +168,15 @@ PARAMS = {
     "roads": (
         "Roads",
         "Road centerlines. Roads are clipped to the study area, and FreeBoard reports the miles of "
-        "road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap.",
+        "road under water in each event. Source: Census TIGER/Line roads or OpenStreetMap. A BRIDGE "
+        "field (Y/N) marks bridges, which stay open over flood water.",
+    ),
+    "streams": (
+        "Streams (for bridges)",
+        "Optional stream lines, such as USGS NHD flowlines (the streams layer from Download National Data). "
+        "When the roads have no BRIDGE field, every place a road crosses a stream is treated as a bridge "
+        "or culvert: 200 ft of road there stays open, and only flooding on the approaches beyond it can "
+        "close the road.",
     ),
     "hospitals": (
         "Hospitals",
@@ -202,8 +210,9 @@ PARAMS = {
         "Road closure length",
         "How much of a road segment (usually one block) must be under water before it counts as closed, "
         "in feet; 100 ft by default. Keeps a single wet cell at a curb inlet from closing a street. Results "
-        "from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number: "
-        "try 0, 100 and 200 and report the range. 0 closes a road at any water.",
+        "from rain-on-grid depth rasters, which put water on many streets, depend strongly on this number, "
+        "so FreeBoard also reruns access at 0, 100 and 200 ft and writes the range to "
+        "access_by_closure_length.csv. 0 closes a road at any water.",
     ),
     "output_crs": (
         "Working coordinate system",
@@ -237,7 +246,8 @@ PARAMS = {
         "Which layers to download. Buildings: USACE National Structure Inventory, with values, "
         "occupancy and foundation heights for dollar loss. FEMA flood zones: National Flood Hazard "
         "Layer 1% and 0.2% zones. Block groups: 2020 Census population and housing units. Roads: "
-        "Census TIGER/Line roads cars can use. Hospitals: open general acute care, critical access "
+        "Census TIGER/Line roads cars can use. Streams: USGS NHD flowlines, used to find bridges. "
+        "Hospitals: open general acute care, critical access "
         "and children's hospitals (HIFLD). Schools: NCES public and private schools.",
     ),
     "dl_buffer_mi": (
@@ -249,7 +259,7 @@ PARAMS = {
         "Output GeoPackage",
         "The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk "
         "Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, "
-        "block_groups, roads, hospitals and schools.",
+        "block_groups, roads, streams, hospitals and schools.",
     ),
     "dl_add_to_map": (
         "Add the layers to the map",

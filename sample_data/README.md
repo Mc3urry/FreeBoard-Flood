@@ -66,12 +66,15 @@ profiles, so FreeBoard maps a depth grid for each from `ground_dem.tif`:
 |---|---|---|---|
 | 10-yr | 33 | $2.6M | 39 |
 | 50-yr | 267 | $12.5M | 268 |
-| 100-yr | 386 | $24.6M | 404 |
-| 500-yr | 809 | $78.6M | 804 |
+| 100-yr | 409 | $25.1M | 437 |
+| 500-yr | 887 | $81.6M | 875 |
 
-Expected annual loss $1.36M per year. With only the 1% elevations (drop the `WSEL_` columns, or
-leave out the ground elevation raster), the FEMA route falls back to the zones: 639 buildings in the
-1% zones, 417 damaged, $25.4M; 1,124 in the 1% and 0.2% zones.
+Expected annual loss $1.38M per year. About 130 acres of approximate A zone and 190 acres of the
+0.2% zone lie beyond the cross-sections; there the ground at the zone edge stands in for the water
+surface. With only the 1% elevations (drop the `WSEL_` columns), the FEMA route falls back to the
+zones: 639 buildings in the 1% zones, 455 damaged, $26.2M; 1,124 in the 1% and 0.2% zones, 981
+damaged, $80.8M (depth from the zone edges). Leave out the ground elevation raster too and the
+500-yr has exposure only.
 
 To try it in ArcGIS Pro or QGIS, add the layers and run the tool with:
 * Study area: `study_area`
@@ -97,7 +100,7 @@ White Rock Creek, Dallas, TX: about 110,000 buildings, with HEC-RAS 2D depth gri
 | `wrc_base_layers.gpkg` | `FC_Watershed_Boundary`, `FC_Buildings_WS`, `FC_BlockGroups_WS`, `FC_Roads_WS`, `FC_Hospitals_WS`, `FC_Schools_WS`, `FC_FireStations_WS`, `FC_PoliceStations_WS` |
 | `wrc_flood_extents_10_50yr.gpkg` | `FloodExtent_10yr`, `FloodExtent_50yr` (HEC-RAS 2D, depth ≥ 1 ft) |
 | `wrc_flood_extents_100_500yr.gpkg` | `FloodExtent_100yr`, `FloodExtent_500yr` |
-| `wrc_national.gpkg` | From Download National Data: NSI `buildings` (with values, for loss), `roads` and `hospitals` to 3 mi past the boundary (for access), `fema_zones`, `fema_wse_lines` |
+| `wrc_national.gpkg` | From Download National Data: NSI `buildings` (with values, for loss), `roads` and `hospitals` to 3 mi past the boundary (for access), `fema_zones`, `fema_wse_lines`, and NHD `streams` (not used by the regression runs) |
 
 The four HEC-RAS depth grids (about 180 MB each) are not in this folder;
 `examples/white_rock_creek_depth.json` reads them from
@@ -138,16 +141,18 @@ python -m freeboard_flood.fetch --huc12 030501030102 --out sample_data/little_su
 | `fema_zones` | 6,697 | FEMA National Flood Hazard Layer |
 | `fema_wse_lines` | 5,407 | FEMA cross-sections (1,979) and BFE lines (3,428) |
 | `roads` | 10,550 | Census TIGER/Line, to 3 mi past the boundary |
+| `streams` | 2,816 | USGS NHD flowlines, same reach (for bridges) |
 | `hospitals` | 6 | HIFLD, same reach |
 | `schools` | 60 | NCES |
 
-Run it with `python -m freeboard_flood examples/little_sugar_creek_fema.json` (about 25 s). The
+Run it with `python -m freeboard_flood examples/little_sugar_creek_fema.json` (about 1 minute). The
 Mecklenburg County flood map shows no separate 0.2% annual-chance zone along Little Sugar Creek,
 so the 500-yr results repeat the 100-yr ones.
 
 **Expected 100-yr results:** 842 of 58,099 buildings and 14,128 people in the floodplain; 594
 buildings damaged, $166.2M; expected annual loss $1.66M per year (a floor: FEMA gives the 100-yr
-flood elevation only); 1,078 buildings (about 4,900 people) without a dry road to a hospital.
+flood elevation only); 955 buildings (about 3,300 people) without a dry road to a hospital, with
+the 2,259 road-stream crossings kept open as bridges (1,088 at a 0 ft closure length, 832 at 200 ft).
 
 ## vermilion_river/
 
@@ -160,7 +165,7 @@ FreeBoard reads the plan files and downloads USGS 3DEP ground itself.
 | File | Contents |
 |---|---|
 | `VE.p10.hdf`, `VE.p13.hdf`, `VE.p15.hdf` | Computed plans `24HR_A14_Nested_010yr`, `_100yr`, `_500yr` (about 80 MB each), from LWI's public model data |
-| `vermilion_river.gpkg` | `study_area` (the model's 2D flow area) and Download National Data layers for it: 19,607 NSI buildings, 78 block groups, roads and 4 hospitals to 3 mi past the boundary, 7 schools, FEMA zones and flood elevations |
+| `vermilion_river.gpkg` | `study_area` (the model's 2D flow area) and Download National Data layers for it: 19,607 NSI buildings, 78 block groups, roads, streams and 4 hospitals to 3 mi past the boundary, 7 schools, FEMA zones and flood elevations |
 
 Run it with `python -m freeboard_flood examples/vermilion_river_hecras.json` (about 1 minute,
 including the 3DEP download).
@@ -169,9 +174,9 @@ including the 3DEP download).
 
 | Event | Flooded acres | Buildings | People | Road miles | Loss | Buildings cut off |
 |---|---|---|---|---|---|---|
-| 10-yr | 3,028 | 121 | 1,690 | 8.8 | $15.3M | 580 |
-| 100-yr | 3,179 | 125 | 1,979 | 10.8 | $15.8M | 1,141 |
-| 500-yr | 3,262 | 129 | 2,162 | 12.4 | $16.2M | 1,447 |
+| 10-yr | 3,028 | 121 | 1,690 | 8.8 | $15.3M | 567 |
+| 100-yr | 3,179 | 125 | 1,979 | 10.8 | $15.8M | 1,129 |
+| 500-yr | 3,262 | 129 | 2,162 | 12.4 | $16.2M | 1,431 |
 
 Expected annual loss $1.56M per year. On the FEMA route the same area has 4,519 buildings in the 1%
 zones and a $123.6M 100-yr loss: across this flat ground FEMA's 1% zones cover about 9,000 acres,

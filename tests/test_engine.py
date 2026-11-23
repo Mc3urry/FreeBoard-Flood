@@ -178,9 +178,9 @@ SHIPPED = {
     "depth": {"10yr": (7, 6, 27), "100yr": (641, 595, 667), "500yr": (1084, 1039, 1041)},
     "hecras": {"10yr": (7, 6, 27), "100yr": (641, 595, 667), "500yr": (1084, 1039, 1041)},
     "extents": {"10yr": (7, None, 27), "100yr": (641, None, 667), "500yr": (1084, None, 1041)},
-    "fema": {"10yr": (33, 32, 39), "50yr": (267, 238, 268), "100yr": (386, 351, 404), "500yr": (809, 760, 804)},
+    "fema": {"10yr": (33, 32, 39), "50yr": (267, 238, 268), "100yr": (409, 372, 437), "500yr": (887, 837, 875)},
 }
-SHIPPED_LOSS = {"depth": 41495250, "hecras": 41495250, "fema": 24625945}
+SHIPPED_LOSS = {"depth": 41495250, "hecras": 41495250, "fema": 25135253}
 
 
 @pytest.mark.parametrize("route", ["depth", "hecras", "extents", "fema"])
@@ -210,9 +210,10 @@ def test_shipped_fema_zones_without_profiles(tmp_path, monkeypatch):
     cfg["output"]["gpkg"] = str(tmp_path / "out.gpkg")
     s = by_event(run(cfg, emit=lambda *a: None)["summary"])
     assert list(s) == ["100yr", "500yr"]
-    assert (s["100yr"]["buildings_exposed"], s["100yr"]["buildings_damaged"]) == (639, 417)
-    assert s["100yr"]["total_loss"] == pytest.approx(25423252, abs=1)
-    assert s["500yr"]["buildings_exposed"] == 1124 and pd.isna(s["500yr"]["total_loss"])
+    assert (s["100yr"]["buildings_exposed"], s["100yr"]["buildings_damaged"]) == (639, 455)
+    assert s["100yr"]["total_loss"] == pytest.approx(26198116, abs=1)
+    assert (s["500yr"]["buildings_exposed"], s["500yr"]["buildings_damaged"]) == (1124, 981)
+    assert s["500yr"]["total_loss"] == pytest.approx(80810450, abs=1)
 
 
 def test_feet_coordinate_system_gives_same_answers(world):
@@ -452,3 +453,88 @@ def test_short_puddle_does_not_close_road(world):
     cfg["access"] = {"min_closure_ft": 0}
     s = by_event(run(cfg, emit=lambda *a: None)["summary"])
     assert s["2yr"]["buildings_cut_off_from_hospital"] == 2
+
+
+def test_closure_length_sensitivity_table(world):
+    g = world / "synthetic.gpkg"
+    gpd.GeoDataFrame({"E": [1]}, geometry=[sq(590, 0, 610, 1000)], crs=CRS).to_file(g, layer="puddle")
+    h = gpd.read_file(g, layer="hospitals")
+    h[h["NAME"] == "Dry General"].to_file(g, layer="dry_only")
+    cfg = config(world)
+    cfg["layers"]["facilities"] = {"Hospitals": {"path": str(g), "layer": "dry_only"}}
+    cfg["flood"] = {"events": [{"name": "2yr", "return_period": 2, "source": {"path": str(g), "layer": "puddle"}}]}
+    res = run(cfg, emit=lambda *a: None)
+    t = pd.read_csv(Path(res["tables"]) / "access_by_closure_length.csv").set_index("closure_ft")
+    assert t.loc[0.0, "buildings_cut_off"] == 2
+    assert t.loc[100.0, "buildings_cut_off"] == 0 and t.loc[200.0, "buildings_cut_off"] == 0
+    assert t.loc[0.0, "people_cut_off"] > 0
+
+
+def _creek_world(world, with_stream=True):
+    from shapely.geometry import LineString
+
+    g = world / "synthetic.gpkg"
+    gpd.GeoDataFrame({"E": [1]}, geometry=[sq(550, 0, 650, 1000)], crs=CRS).to_file(g, layer="creek_flood")
+    gpd.GeoDataFrame(
+        {"GNIS_NAME": ["Test Creek"], "FTYPE": [460]},
+        geometry=[LineString([(X0 + 600, Y0), (X0 + 600, Y0 + 1000)])],
+        crs=CRS,
+    ).to_file(g, layer="streams")
+    h = gpd.read_file(g, layer="hospitals")
+    h[h["NAME"] == "Dry General"].to_file(g, layer="dry_only")
+    cfg = config(world)
+    cfg["layers"]["facilities"] = {"Hospitals": {"path": str(g), "layer": "dry_only"}}
+    if with_stream:
+        cfg["layers"]["streams"] = {"path": str(g), "layer": "streams"}
+    cfg["flood"] = {"events": [{"name": "2yr", "return_period": 2, "source": {"path": str(g), "layer": "creek_flood"}}]}
+    return cfg
+
+
+def test_stream_crossing_counts_as_bridge(world):
+    def cut(cfg):
+        return by_event(run(cfg, emit=lambda *a: None)["summary"])["2yr"]["buildings_cut_off_from_hospital"]
+
+    assert cut(_creek_world(world, with_stream=False)) == 2
+    assert cut(_creek_world(world)) == 0
+    cfg = _creek_world(world)
+    cfg["access"] = {"bridge_span_ft": 100}
+    assert cut(cfg) == 2
+
+
+def test_fema_zone_edges_give_depth_where_fema_has_none(world):
+    import rasterio
+    from rasterio.transform import from_origin
+
+    g = world / "synthetic.gpkg"
+    z = gpd.read_file(g, layer="fema_zones")
+    z["STATIC_BFE"] = -9999.0
+    z.to_file(g, layer="approx_zones")
+    x = np.arange(100) * 10 + 5
+
+    def near(v, lines):
+        return np.min(np.abs(v[:, None] - np.array(lines)), axis=1) < 25
+
+    band = near(x, [0, 500, 900])[None, :] | near(1000 - x, [0, 1000])[:, None]
+    with rasterio.open(
+        world / "edge_dem.tif",
+        "w",
+        driver="GTiff",
+        width=100,
+        height=100,
+        count=1,
+        dtype="float32",
+        crs=CRS,
+        transform=from_origin(X0, Y0 + 1000, 10, 10),
+    ) as ds:
+        ds.write(np.where(band, 103.0, 100.0).astype("float32")[None])
+    cfg = config(world)
+    cfg["flood"] = {
+        "fema_zones": {"path": str(g), "layer": "approx_zones"},
+        "ground_elevation": str(world / "edge_dem.tif"),
+    }
+    res = run(cfg, emit=lambda *a: None)
+    b = gpd.read_file(res["gpkg"], layer="buildings").sort_values("ID")
+    assert np.allclose(b["FB_DEPTH_100yr"], [3.0, 3.0, np.nan], equal_nan=True)
+    assert np.allclose(b["FB_DEPTH_500yr"], [3.0, 3.0, 3.0])
+    s = by_event(res["summary"])
+    assert s["500yr"]["total_loss"] > s["100yr"]["total_loss"] > 0

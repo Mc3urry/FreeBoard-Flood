@@ -27,6 +27,10 @@
       "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
       "layer": "roads"
     },
+    "streams": {
+      "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
+      "layer": "streams"
+    },
     "facilities": {
       "Hospitals": {
         "path": "../sample_data/little_sugar_creek/little_sugar_creek.gpkg",
