@@ -75,6 +75,10 @@ def read_profiles(specs, frame, crs, base_dir):
     }
 
 
+def _resampled(t, sx, sy):
+    return rasterio.Affine(t.a * sx, t.b * sy, t.c, t.d * sx, t.e * sy, t.f)
+
+
 def sample_dem(path, scale, xs, ys, crs):
     xs, ys = np.asarray(xs, dtype="float64"), np.asarray(ys, dtype="float64")
     out = np.full(len(xs), np.nan)
@@ -96,7 +100,7 @@ def sample_dem(path, scale, xs, ys, crs):
         shape = (max(1, int(win.height // step)), max(1, int(win.width // step)))
         arr = ds.read(1, window=win, out_shape=shape, masked=True, resampling=Resampling.average)
         arr = arr.astype("float64").filled(np.nan) * scale
-        tr = ds.window_transform(win) @ rasterio.Affine.scale(win.width / shape[1], win.height / shape[0])
+        tr = _resampled(ds.window_transform(win), win.width / shape[1], win.height / shape[0])
     rows, cols = rasterio.transform.rowcol(tr, xs, ys)
     rows, cols = np.asarray(rows), np.asarray(cols)
     ok = (rows >= 0) & (rows < shape[0]) & (cols >= 0) & (cols < shape[1])
@@ -170,7 +174,7 @@ def prepare_events(cfg_flood, base_dir, work_dir, crs, frame, log):
         shape = (max(1, int(win.height // step)), max(1, int(win.width // step)))
         ground = dem.read(1, window=win, out_shape=shape, masked=True, resampling=Resampling.average)
         ground = ground.astype("float64").filled(np.nan) * g_scale
-        transform = dem.window_transform(win) @ rasterio.Affine.scale(win.width / shape[1], win.height / shape[0])
+        transform = _resampled(dem.window_transform(win), win.width / shape[1], win.height / shape[0])
         dem_crs = dem.crs
     if step > 1:
         log.info(f"  Ground elevation averaged to {abs(transform.a):g}-unit cells to keep the grids a workable size.")

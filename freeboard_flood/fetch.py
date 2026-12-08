@@ -287,8 +287,10 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
     from .data import parse_source, read_vector
     from .outputs import check_output
     from .prepare import utm_crs_for
+    from .projdata import ensure_proj
 
     log = Log(emit)
+    ensure_proj(log)
     datasets = list(datasets or DATASETS)
     unknown = set(datasets) - set(DATASETS)
     if unknown:
