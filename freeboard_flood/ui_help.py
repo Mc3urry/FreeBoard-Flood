@@ -259,7 +259,9 @@ PARAMS = {
         "Output GeoPackage",
         "The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk "
         "Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, "
-        "block_groups, roads, streams, hospitals and schools.",
+        "block_groups, roads, streams, hospitals and schools. If a download stops partway (a "
+        "government server can drop the connection), run the tool again with the same output file: it "
+        "keeps the layers already downloaded and continues. To start over, delete the file first.",
     ),
     "dl_add_to_map": (
         "Add the layers to the map",

@@ -73,7 +73,7 @@ def _ssl_context():
     return ctx
 
 
-def _get(url, params=None, data=None, timeout=180, retries=6):
+def _get(url, params=None, data=None, timeout=180, retries=8):
     global _CTX
     _CTX = _CTX or _ssl_context()
     full = url + ("?" + urllib.parse.urlencode(params) if params else "")
@@ -93,7 +93,9 @@ def _get(url, params=None, data=None, timeout=180, retries=6):
             last = exc
             time.sleep(min(60, 3 * 2**attempt))
     raise FreeBoardError(
-        f"Couldn't download from {url.split('?')[0]} ({last}). Check the internet connection and try again."
+        f"Couldn't download from {url.split('?')[0]} ({last}). The server may be busy or the connection may have "
+        "dropped. Run the tool again with the same output file: it keeps the layers already downloaded and "
+        "continues from there."
     )
 
 
@@ -299,6 +301,11 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
     if resume and os.path.exists(out_gpkg) and not overwrite:
         import pyogrio
 
+        if "study_area" not in [row[0] for row in pyogrio.list_layers(out_gpkg)]:
+            raise FreeBoardError(
+                f"{os.path.basename(out_gpkg)} already exists and isn't an earlier download of this tool. "
+                "Choose a new output file, or delete that one first."
+            )
         done = {
             name: count
             for name, _, *rest in pyogrio.list_layers(out_gpkg)
@@ -320,17 +327,26 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
     def need(name):
         return name in datasets and name not in done
 
-    if "study_area" in done:
-        area_gdf = read_vector(parse_source({"path": out_gpkg, "layer": "study_area"})).to_crs(WGS84)
-    elif study_area is not None:
+    if study_area is not None:
         gdf = study_area if isinstance(study_area, gpd.GeoDataFrame) else read_vector(parse_source(study_area))
         area_gdf = gpd.GeoDataFrame(
             {"NAME": ["Study area"]}, geometry=[shapely.union_all(gdf.to_crs(WGS84).geometry.values)], crs=WGS84
         )
     elif huc12:
         area_gdf = watershed(huc12, log)
-    else:
+    elif "study_area" not in done:
         raise FreeBoardError("Give a study area layer or one or more HUC-12 codes.")
+    if "study_area" in done:
+        saved = read_vector(parse_source({"path": out_gpkg, "layer": "study_area"})).to_crs(WGS84)
+        if study_area is not None or huc12:
+            new = shapely.make_valid(shapely.union_all(area_gdf.geometry.values))
+            old = shapely.make_valid(shapely.union_all(saved.geometry.values))
+            if shapely.area(shapely.symmetric_difference(new, old)) > 0.01 * max(shapely.area(old), 1e-12):
+                raise FreeBoardError(
+                    f"{os.path.basename(out_gpkg)} holds an earlier download for a different study area. "
+                    "Choose a new output file, or delete that one first."
+                )
+        area_gdf = saved
     area = shapely.make_valid(area_gdf.geometry.iloc[0])
     utm = utm_crs_for(area, WGS84)
     buffered = gpd.GeoSeries([area], crs=WGS84).to_crs(utm).buffer(buffer_mi * 1609.344).to_crs(WGS84).iloc[0]

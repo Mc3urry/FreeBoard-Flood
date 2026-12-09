@@ -553,7 +553,7 @@ class DownloadNationalData:
                 huc12=(p["dl_huc12"].valueAsText or "").replace(";", ",") or None,
                 datasets=datasets,
                 buffer_mi=float(p["dl_buffer_mi"].valueAsText) if _has(p["dl_buffer_mi"]) else 3.0,
-                overwrite=bool(arcpy.env.overwriteOutput),
+                overwrite=False,
                 emit=_emit,
             )
         except fb.FreeBoardError as exc:

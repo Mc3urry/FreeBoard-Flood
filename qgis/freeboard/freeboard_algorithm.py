@@ -422,7 +422,7 @@ class DownloadNationalData(_HelpMixin, QgsProcessingAlgorithm):
                 huc12=huc or None,
                 datasets=datasets,
                 buffer_mi=self.parameterAsDouble(parameters, "BUFFER_MI", context),
-                overwrite=True,
+                overwrite=False,
                 emit=_feedback_emit(feedback),
             )
         except fb.FreeBoardError as exc:

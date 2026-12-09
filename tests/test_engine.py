@@ -538,3 +538,46 @@ def test_fema_zone_edges_give_depth_where_fema_has_none(world):
     assert np.allclose(b["FB_DEPTH_500yr"], [3.0, 3.0, 3.0])
     s = by_event(res["summary"])
     assert s["500yr"]["total_loss"] > s["100yr"]["total_loss"] > 0
+
+
+def _fake_download(monkeypatch, calls):
+    from freeboard_flood import fetch as fetch_module
+
+    def fake(url, bbox, **kwargs):
+        calls.append(kwargs.get("label"))
+        return gpd.GeoDataFrame(geometry=[], crs="EPSG:4326")
+
+    monkeypatch.setattr(fetch_module, "_arcgis", fake)
+    return fetch_module.fetch
+
+
+def test_download_resumes_where_it_stopped(world, tmp_path, monkeypatch):
+    calls = []
+    fetch = _fake_download(monkeypatch, calls)
+    area = gpd.read_file(world / "synthetic.gpkg", layer="watershed")
+    out = tmp_path / "download.gpkg"
+    area.to_crs("EPSG:4326").to_file(out, layer="study_area")
+    gpd.GeoDataFrame({"NAME": ["Done"]}, geometry=[sq(0, 0, 10, 10)], crs=CRS).to_file(out, layer="hospitals")
+    counts = fetch(str(out), study_area=area, datasets=["hospitals", "schools"], emit=lambda *a: None)
+    assert counts["hospitals"] == 1
+    assert calls == ["public schools", "private schools"]
+
+
+def test_download_refuses_a_different_area(world, tmp_path, monkeypatch):
+    fetch = _fake_download(monkeypatch, [])
+    out = tmp_path / "download.gpkg"
+    gpd.GeoDataFrame({"NAME": ["Elsewhere"]}, geometry=[sq(5000, 5000, 6000, 6000)], crs=CRS).to_crs(
+        "EPSG:4326"
+    ).to_file(out, layer="study_area")
+    area = gpd.read_file(world / "synthetic.gpkg", layer="watershed")
+    with pytest.raises(FreeBoardError, match="different study area"):
+        fetch(str(out), study_area=area, datasets=["schools"], emit=lambda *a: None)
+
+
+def test_download_refuses_an_unrelated_file(world, tmp_path, monkeypatch):
+    fetch = _fake_download(monkeypatch, [])
+    out = tmp_path / "other.gpkg"
+    gpd.GeoDataFrame({"A": [1]}, geometry=[sq(0, 0, 10, 10)], crs=CRS).to_file(out, layer="something")
+    area = gpd.read_file(world / "synthetic.gpkg", layer="watershed")
+    with pytest.raises(FreeBoardError, match="isn't an earlier download"):
+        fetch(str(out), study_area=area, datasets=["schools"], emit=lambda *a: None)

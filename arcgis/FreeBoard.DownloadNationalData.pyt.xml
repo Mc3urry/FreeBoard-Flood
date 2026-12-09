@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <metadata xml:lang="en">
   <Esri>
-    <CreaDate>20261123</CreaDate>
-    <CreaTime>14412700</CreaTime>
+    <CreaDate>20261209</CreaDate>
+    <CreaTime>13051900</CreaTime>
     <ArcGISFormat>1.0</ArcGISFormat>
     <SyncOnce>TRUE</SyncOnce>
-    <ModDate>20261123</ModDate>
-    <ModTime>14412700</ModTime>
+    <ModDate>20261209</ModDate>
+    <ModTime>13051900</ModTime>
   </Esri>
   <tool name="DownloadNationalData" displayname="Download National Data" toolboxalias="freeboard" xmlns="">
     <parameters>
@@ -27,8 +27,8 @@
         <pythonReference>&lt;p&gt;Roads, hospitals and flood zones are downloaded this far past the boundary (miles), so hospital access can route to hospitals just outside it.&lt;/p&gt;</pythonReference>
       </param>
       <param name="dl_output" displayname="Output GeoPackage" type="Required" direction="Output" datatype="File" expression="dl_output">
-        <dialogReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, streams, hospitals and schools.&lt;/p&gt;</dialogReference>
-        <pythonReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, streams, hospitals and schools.&lt;/p&gt;</pythonReference>
+        <dialogReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, streams, hospitals and schools. If a download stops partway (a government server can drop the connection), run the tool again with the same output file: it keeps the layers already downloaded and continues. To start over, delete the file first.&lt;/p&gt;</dialogReference>
+        <pythonReference>&lt;p&gt;The .gpkg file for the downloaded layers. Feed its layers straight into Run Flood Risk Assessment: study_area, fema_zones (flood input type FEMA flood zones), buildings, block_groups, roads, streams, hospitals and schools. If a download stops partway (a government server can drop the connection), run the tool again with the same output file: it keeps the layers already downloaded and continues. To start over, delete the file first.&lt;/p&gt;</pythonReference>
       </param>
       <param name="dl_add_to_map" displayname="Add the layers to the map" type="Optional" direction="Input" datatype="Boolean" expression="dl_add_to_map">
         <dialogReference>&lt;p&gt;Adds the downloaded layers to the current map when the download finishes.&lt;/p&gt;</dialogReference>
