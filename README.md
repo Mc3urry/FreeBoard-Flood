@@ -27,6 +27,7 @@ hospital. Results are map layers and tables that open in either program.
 - [Tests](#tests)
 - [Data sources](#data-sources)
 - [Reference code and related work](#reference-code-and-related-work)
+- [License](#license)
 
 ## Who it's for
 
@@ -210,7 +211,7 @@ qgis/freeboard/      QGIS Processing plugin
 examples/            JSON run files for the command line
 sample_data/         Cedar Fork Creek and its generator; notes on the other data sets
 tests/               unit tests and the White Rock Creek regression checks
-demo/                figure script and figures for the demo
+demo/                figure script and example figures
 licenses/            licenses of code FreeBoard adapts (rivia, Apache 2.0)
 ```
 
@@ -222,7 +223,7 @@ needed for the FEMA zone-edge estimate).
 
 ```
 python -m pytest tests/                        # exact-answer checks and the synthetic town
-python tests/regression_white_rock.py extents  # White Rock Creek, against the published tables
+python tests/regression_white_rock.py extents  # White Rock Creek, against its expected results
 python tests/regression_white_rock.py depth
 python tests/regression_white_rock.py hecras   # plan file vs RAS Mapper's depth export, cell by cell
 ```
@@ -266,3 +267,8 @@ All public US government data, downloaded by Download National Data or supplied 
   the `.pyt.xml` help-file layout that `arcgis/write_help_xml.py` writes.
 - **Esri ArcGIS Pro** documentation on Python toolboxes, and the **QGIS** PyQGIS Processing
   documentation, for the two front ends.
+
+## License
+
+MIT; see [LICENSE](LICENSE). `freeboard_flood/hecras.py` includes code adapted from rivia under the
+Apache License 2.0; its license and notice are in `licenses/`.

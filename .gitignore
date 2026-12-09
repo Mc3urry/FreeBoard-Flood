@@ -11,3 +11,4 @@ sample_data/vermilion_river/*.gpkg
 sample_data/vermilion_river/*.hdf
 *.aux.xml
 .ruff_cache/
+arcgis/FreeBoard.pyt.xml

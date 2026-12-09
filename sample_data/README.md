@@ -106,7 +106,7 @@ The four HEC-RAS depth grids (about 180 MB each) are not in this folder;
 `examples/white_rock_creek_depth.json` reads them from
 `../WhiteRock_source/Data/GIS/BaseData/`.
 
-**Expected 100-yr exposure** (original layers): 3,763 of 110,168 buildings, 69,913 people, 398.4
+**Expected 100-yr exposure** (base layers): 3,763 of 110,168 buildings, 69,913 people, 398.4
 road miles, 2 of 11 hospitals, 4 of 101 schools.
 
 **HEC-RAS plan route** (`examples/white_rock_creek_hecras.json`, and
