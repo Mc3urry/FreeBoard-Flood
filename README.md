@@ -20,6 +20,7 @@ hospital. Results are map layers and tables that open in either program.
 - [Who it's for](#who-its-for)
 - [Quick start](#quick-start)
 - [The two tools](#the-two-tools)
+- [Screenshots](#screenshots)
 - [How it works](#how-it-works)
 - [Limits](#limits)
 - [Sample data](#sample-data)
@@ -66,6 +67,48 @@ The engine doesn't use arcpy, so no ArcGIS license extensions are needed.
 
 Both are in the ArcGIS Pro toolbox and the QGIS plugin, and both call the same Python engine, so
 the two programs give the same numbers.
+
+## Screenshots
+
+From QGIS 3.44. The ArcGIS Pro toolbox has the same dialogs and inputs. All images are in
+[`docs/screenshots/`](docs/screenshots/).
+
+**Download National Data** for Little Sugar Creek, Charlotte (HUC-12 `030501030102`):
+
+![Download National Data dialog in QGIS](docs/screenshots/qgis-download-national-data.png)
+
+![Choosing which national data sets to download](docs/screenshots/qgis-download-datasets.png)
+
+The downloaded layers (study area, streams, schools, roads, hospitals, FEMA flood zones,
+buildings and block groups), opened in ArcGIS Pro:
+
+![Little Sugar Creek layers from Download National Data](docs/screenshots/little-sugar-creek-download.png)
+
+**Run Flood Risk Assessment** on Cedar Fork Creek with five HEC-RAS plans (10- to 500-yr):
+
+![Run Flood Risk Assessment dialog in QGIS with HEC-RAS plan results](docs/screenshots/qgis-run-flood-risk-assessment.png)
+
+<details>
+<summary>Run log: flood events, exposure, dollar loss and hospital access</summary>
+
+![Run log: flood events and Stage 1 exposure](docs/screenshots/qgis-hecras-log-exposure.png)
+
+![Run log: Stage 2 dollar loss and Stage 3 hospital access](docs/screenshots/qgis-hecras-log-loss-access.png)
+
+</details>
+
+<details>
+<summary>Attribute tables: each input layer keeps its own fields and gains FB_ fields per event</summary>
+
+![Schools with FB_EXP fields for each event](docs/screenshots/qgis-schools-results.png)
+
+![Schools layer's own attributes](docs/screenshots/qgis-schools-attributes.png)
+
+</details>
+
+The output GeoPackage from QGIS, opened in ArcGIS Pro:
+
+![Cedar Fork Creek results from QGIS shown in ArcGIS Pro](docs/screenshots/cedar-fork-qgis-results.png)
 
 ## How it works
 
@@ -212,11 +255,12 @@ examples/            JSON run files for the command line
 sample_data/         Cedar Fork Creek and its generator; notes on the other data sets
 tests/               unit tests and the White Rock Creek regression checks
 demo/                figure script and example figures
+docs/screenshots/    QGIS and ArcGIS Pro screenshots for this README (not needed to run)
 licenses/            licenses of code FreeBoard adapts (rivia, Apache 2.0)
 ```
 
 Requirements: Python 3.9+ with geopandas, shapely 2, pyogrio, rasterio, pyproj, numpy and
-pandas; h5py for HEC-RAS plans (already in ArcGIS Pro); scipy if present (faster routing, and
+pandas; h5py for HEC-RAS plans (already in ArcGIS Pro; 3.15.1 in QGIS, see qgis/SETUP.md); scipy if present (faster routing, and
 needed for the FEMA zone-edge estimate).
 
 ## Tests

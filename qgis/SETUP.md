@@ -9,7 +9,16 @@ HEC-RAS plan results).
 menu and run
 
 ```
-python -m pip install geopandas pyogrio rasterio h5py
+python -m pip install geopandas pyogrio rasterio "h5py==3.15.1"
+```
+
+Keep h5py at 3.15.1. QGIS 3.44 loads HDF5 1.14.6 when it starts, and h5py 3.16 and later bring
+HDF5 2.0, so `import h5py` fails with `DLL load failed while importing _errors` and HEC-RAS
+plans can't be read. h5py 3.13 to 3.15.1 bring HDF5 1.14.6. For another QGIS version, check its
+HDF5 in **Plugins → Python Console**:
+
+```
+import ctypes; h = ctypes.CDLL("hdf5.dll"); v = [ctypes.c_uint() for _ in range(3)]; h.H5get_libversion(*map(ctypes.byref, v)); print([x.value for x in v])
 ```
 
 **macOS / Linux:** install them into the Python that QGIS uses
