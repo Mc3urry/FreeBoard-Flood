@@ -103,6 +103,8 @@ def test_depth_units_metres(world):
             "return period",
         ),
         ([{"name": "a", "return_period": 1, "source": "x"}], "greater than 1"),
+        ([{"name": "a", "return_period": "nan", "source": "x"}], "greater than 1"),
+        ([{"name": "a", "return_period": float("inf"), "source": "x"}], "greater than 1"),
         ([], "at least one"),
     ],
 )
@@ -134,6 +136,34 @@ def test_wrong_layer_name_suggests(world):
     cfg = config(world)
     cfg["layers"]["roads"]["layer"] = "road"
     with pytest.raises(FreeBoardError, match="Did you mean: roads"):
+        run(cfg, emit=lambda *a: None)
+
+
+def test_wrong_layer_name_lists_layers(world):
+    cfg = config(world)
+    cfg["layers"]["roads"]["layer"] = "zzz"
+    with pytest.raises(FreeBoardError, match="Layers in it: .*roads"):
+        run(cfg, emit=lambda *a: None)
+
+
+def test_flood_raster_outside_study_area(world):
+    g = world / "synthetic.gpkg"
+    gpd.GeoDataFrame({"NAME": ["far"]}, geometry=[sq(50000, 50000, 51000, 51000)], crs=CRS).to_file(g, layer="far")
+    cfg = config(world)
+    cfg["study_area"]["layer"] = "far"
+    cfg["flood"]["events"] = [{"name": "100yr", "return_period": 100, "source": str(world / "depth_100yr.tif")}]
+    with pytest.raises(FreeBoardError, match="doesn't overlap the study area"):
+        run(cfg, emit=lambda *a: None)
+
+
+def test_empty_flood_layer_is_refused(world):
+    g = world / "synthetic.gpkg"
+    gpd.GeoDataFrame(geometry=[], crs=CRS).to_file(g, layer="flood_empty", geometry_type="Polygon")
+    cfg = config(world)
+    cfg["flood"]["events"] = [
+        {"name": "100yr", "return_period": 100, "source": {"path": str(g), "layer": "flood_empty"}}
+    ]
+    with pytest.raises(FreeBoardError, match="None of the flood layers have any flooding"):
         run(cfg, emit=lambda *a: None)
 
 
@@ -558,8 +588,12 @@ def test_download_resumes_where_it_stopped(world, tmp_path, monkeypatch):
     out = tmp_path / "download.gpkg"
     area.to_crs("EPSG:4326").to_file(out, layer="study_area")
     gpd.GeoDataFrame({"NAME": ["Done"]}, geometry=[sq(0, 0, 10, 10)], crs=CRS).to_file(out, layer="hospitals")
-    counts = fetch(str(out), study_area=area, datasets=["hospitals", "schools"], emit=lambda *a: None)
+    said = []
+    counts = fetch(
+        str(out), study_area=area, datasets=["hospitals", "schools"], emit=lambda level, text: said.append(text)
+    )
     assert counts["hospitals"] == 1
+    assert any(t.startswith("Resuming") for t in said)
     assert calls == ["public schools", "private schools"]
 
 
@@ -570,8 +604,10 @@ def test_download_refuses_a_different_area(world, tmp_path, monkeypatch):
         "EPSG:4326"
     ).to_file(out, layer="study_area")
     area = gpd.read_file(world / "synthetic.gpkg", layer="watershed")
+    said = []
     with pytest.raises(FreeBoardError, match="different study area"):
-        fetch(str(out), study_area=area, datasets=["schools"], emit=lambda *a: None)
+        fetch(str(out), study_area=area, datasets=["schools"], emit=lambda level, text: said.append(text))
+    assert not any(t.startswith("Resuming") for t in said)
 
 
 def test_download_refuses_an_unrelated_file(world, tmp_path, monkeypatch):

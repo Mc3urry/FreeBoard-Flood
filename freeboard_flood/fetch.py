@@ -311,7 +311,6 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
             for name, _, *rest in pyogrio.list_layers(out_gpkg)
             for count in [pyogrio.read_info(out_gpkg, layer=name)["features"]]
         }
-        log.info("Resuming: already have " + ", ".join(done))
     else:
         check_output(out_gpkg, overwrite)
     counts = dict(done)
@@ -346,6 +345,7 @@ def fetch(out_gpkg, study_area=None, huc12=None, datasets=None, buffer_mi=3.0, o
                     f"{os.path.basename(out_gpkg)} holds an earlier download for a different study area. "
                     "Choose a new output file, or delete that one first."
                 )
+        log.info("Resuming: already have " + ", ".join(done))
         area_gdf = saved
     area = shapely.make_valid(area_gdf.geometry.iloc[0])
     utm = utm_crs_for(area, WGS84)

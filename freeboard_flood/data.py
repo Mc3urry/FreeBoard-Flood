@@ -65,7 +65,8 @@ def _check(src):
             raise FreeBoardError(f"Couldn't open {src.path}: {exc}") from exc
         if src.layer not in layers:
             close = [n for n in layers if src.layer.lower() in n.lower() or n.lower() in src.layer.lower()][:5]
-            hint = f" Did you mean: {', '.join(close)}?" if close else ""
+            more = " and others" if len(layers) > 15 else ""
+            hint = f" Did you mean: {', '.join(close)}?" if close else f" Layers in it: {', '.join(layers[:15])}{more}."
             raise FreeBoardError(f"Layer '{src.layer}' isn't in {os.path.basename(src.path)}.{hint}")
 
 

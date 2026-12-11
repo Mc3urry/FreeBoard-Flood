@@ -1,4 +1,5 @@
 import importlib.util
+import math
 from dataclasses import dataclass
 
 import geopandas as gpd
@@ -59,7 +60,7 @@ def parse_events(cfg_flood, base_dir):
             rp = float(e.get("return_period"))
         except (TypeError, ValueError):
             raise FreeBoardError(f"Flood event '{name}' needs a numeric return period, such as 100.") from None
-        if rp <= 1:
+        if not math.isfinite(rp) or rp <= 1:
             raise FreeBoardError(
                 f"Flood event '{name}' has a return period of {rp:g}. Use years greater than 1 (100 means a 1% annual "
                 "chance)."
@@ -92,6 +93,12 @@ def _extent_from_raster(src, frame, crs, min_depth_ft, depth_units, log):
         if ds.crs is None:
             raise FreeBoardError(f"{src.label} has no coordinate system.")
         bounds = gpd.GeoSeries([frame], crs=crs).to_crs(ds.crs).total_bounds
+        x0, y0, x1, y1 = bounds
+        if x1 <= ds.bounds.left or x0 >= ds.bounds.right or y1 <= ds.bounds.bottom or y0 >= ds.bounds.top:
+            raise FreeBoardError(
+                f"{src.label} doesn't overlap the study area. Check that you chose the right flood file and study "
+                "area, and that both have the right coordinate system."
+            )
         win = rasterio.windows.from_bounds(*bounds, transform=ds.transform)
         win = win.round_offsets().round_lengths().intersection(rasterio.windows.Window(0, 0, ds.width, ds.height))
         band = ds.read(1, window=win, masked=True)
@@ -180,6 +187,8 @@ def load_extents(events, area, frame, crs, cfg_flood, log, stats_frame=None):
             gdf = read_vector(ev.source, bbox=bbox).to_crs(crs)
             if not gdf.geom_type.isin(["Polygon", "MultiPolygon"]).all():
                 raise FreeBoardError(f"Flood extent {ev.source.label} must contain polygons.")
+            if gdf.empty:
+                log.warning(f"Flood extent {ev.source.label} has no polygons in or near the study area.")
             how = "extent polygons"
         keep = [c for c in ("FLD_ZONE", "STATIC_BFE", "DEPTH") if c in gdf.columns]
         if len(gdf):
@@ -207,6 +216,11 @@ def load_extents(events, area, frame, crs, cfg_flood, log, stats_frame=None):
             f"{total:,.0f} acres in the flood input."
         )
     sizes = [stats[e.name]["acres_in_area"] for e in events]
+    if not any(stats[e.name]["acres_total"] for e in events):
+        raise FreeBoardError(
+            "None of the flood layers have any flooding in or near the study area, so every count would be zero. "
+            "Check that they cover the study area and aren't empty or filtered."
+        )
     for a, b, ea, eb in zip(sizes, sizes[1:], events, events[1:]):
         if b < a * 0.98:
             log.warning(
