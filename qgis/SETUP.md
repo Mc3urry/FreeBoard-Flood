@@ -5,8 +5,7 @@
 QGIS ships with GDAL and numpy but not geopandas, pyogrio or rasterio (or h5py, which reads
 HEC-RAS plan results).
 
-**Windows (OSGeo4W or standalone installer):** open **OSGeo4W Shell** from the Start
-menu and run
+**Windows (OSGeo4W or standalone installer):** open **OSGeo4W Shell** from the Start menu and run
 
 ```
 python -m pip install geopandas pyogrio rasterio "h5py==3.15.1"
@@ -28,7 +27,8 @@ import ctypes; h = ctypes.CDLL("hdf5.dll"); v = [ctypes.c_uint() for _ in range(
 
 The plugin loads the engine from this repository, so link rather than copy it:
 
-1. Find your QGIS profile folder: **Settings** menu (not the Options dialog) → **User Profiles → Open Active Profile Folder**.
+1. Find your QGIS profile folder: **Settings** menu (not the Options dialog) → **User Profiles →
+   Open Active Profile Folder**.
 2. Inside it, open `python/plugins/` (create `plugins` if it's missing).
 3. Make a folder link named `freeboard` that points to `qgis/freeboard` in this repository.
    On Windows, from PowerShell:
@@ -48,9 +48,9 @@ The plugin loads the engine from this repository, so link rather than copy it:
   lines (`fema_wse_lines` from the download); if the cross-sections carry the flood study's 10-, 50-
   and 500-yr profiles, add a ground elevation raster and each profile runs as its own event. Add
   the downloaded `streams` layer so road-stream crossings count as bridges. For HEC-RAS plan
-  results, add the computed plans'
-  `ProjectName.pNN.hdf` files and their return periods in the same order, plus the model's terrain
-  raster as the ground elevation raster (leave it blank to download USGS 3DEP).
+  results, add the computed plans' `ProjectName.pNN.hdf` files and their return periods in the same
+  order, plus the model's terrain raster as the ground elevation raster (leave it blank to download
+  USGS 3DEP).
 
 Hover over any input for a description; the panel on the right lists them all.
 

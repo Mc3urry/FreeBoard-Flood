@@ -185,8 +185,7 @@ def _nsi(area, log, tile=0.04):
         return gpd.GeoDataFrame(geometry=[], crs=WGS84)
     gdf = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=WGS84)
     gdf = gdf[shapely.contains(area, gdf.geometry.values)]
-    keep = [c for c in NSI_FIELDS if c in gdf.columns]
-    return gdf[keep + ["geometry"]].reset_index(drop=True)
+    return gdf[[c for c in NSI_FIELDS if c in gdf.columns] + ["geometry"]].reset_index(drop=True)
 
 
 def dem_3dep(bounds, crs, cell, out_path, log=None, pad_cells=20, max_px=2000):
@@ -273,8 +272,7 @@ def dem_3dep(bounds, crs, cell, out_path, log=None, pad_cells=20, max_px=2000):
 
 
 def _steps(a, b, step):
-    n = max(1, math.ceil((b - a) / step))
-    return [a + i * step for i in range(n)]
+    return [a + i * step for i in range(max(1, math.ceil((b - a) / step)))]
 
 
 def _clip(gdf, region):

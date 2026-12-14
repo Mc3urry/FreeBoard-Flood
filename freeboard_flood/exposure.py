@@ -9,8 +9,7 @@ def _hits(geoms, extent):
     hit = np.zeros(len(geoms), dtype=bool)
     if len(geoms) == 0 or len(extent) == 0:
         return hit
-    tree = shapely.STRtree(extent.geometry.values)
-    idx, _ = tree.query(np.asarray(geoms), predicate="intersects")
+    idx, _ = shapely.STRtree(extent.geometry.values).query(np.asarray(geoms), predicate="intersects")
     hit[np.unique(idx)] = True
     return hit
 

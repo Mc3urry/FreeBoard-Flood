@@ -256,8 +256,7 @@ def _plane_at_origin(dx, dy, z):
 
 
 def corner_wse(fp_xy, fp_info, fp_faces, face_fps, va, vb, connected, mids):
-    nfaces = len(face_fps)
-    out = np.full((nfaces, 2), NODATA)
+    out = np.full((len(face_fps), 2), NODATA)
     start, count = fp_info[:, 0].astype(np.int64), fp_info[:, 1].astype(np.int64)
     nfp = len(fp_info)
     owner = np.repeat(np.arange(nfp), count)
@@ -382,8 +381,7 @@ class _Surface:
         has = k[None, :] < nf[:, None]
         idx = np.where(has, st[:, None] + k[None, :], 0)
         fi = a["cell_faces"][idx, 0].astype(np.int64)
-        ori = a["cell_faces"][idx, 1]
-        col = np.where(ori > 0, 0, 1)
+        col = np.where(a["cell_faces"][idx, 1] > 0, 0, 1)
         self.verts = np.where(has, a["face_fps"][fi, col], -1)
         if method != "horizontal":
             cw = a["wse_all"]

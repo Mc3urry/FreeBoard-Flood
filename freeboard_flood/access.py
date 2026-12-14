@@ -27,8 +27,7 @@ def stream_crossings(roads, streams, span_ft=200.0):
         streams = streams[ftype.isin(STREAM_FTYPES) | ftype.isin(["", "NONE", "NAN"])]
     if len(streams) == 0:
         return None
-    tree = shapely.STRtree(streams.geometry.values)
-    r_i, s_i = tree.query(roads.geometry.values, predicate="intersects")
+    r_i, s_i = shapely.STRtree(streams.geometry.values).query(roads.geometry.values, predicate="intersects")
     if len(r_i) == 0:
         return None
     pts = shapely.intersection(roads.geometry.values[r_i], streams.geometry.values[s_i])
@@ -77,8 +76,7 @@ class RoadNetwork:
         if not hit.any() or (min_closure_ft <= 0 and self.bridge_zone is None):
             return hit
         e_idx = np.flatnonzero(hit)
-        tree = shapely.STRtree(extent.geometry.values)
-        a, z = tree.query(self.segments[e_idx], predicate="intersects")
+        a, z = shapely.STRtree(extent.geometry.values).query(self.segments[e_idx], predicate="intersects")
         pieces = shapely.intersection(self.segments[e_idx][a], extent.geometry.values[z])
         if self.bridge_zone is not None:
             near = shapely.intersects(pieces, self.bridge_zone)

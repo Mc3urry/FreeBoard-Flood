@@ -1,9 +1,8 @@
 # Setting up FreeBoard in ArcGIS Pro
 
-FreeBoard's engine uses open-source libraries that ArcGIS Pro doesn't ship with
-by default (geopandas, pyogrio, rasterio; h5py, which reads HEC-RAS plan results, is already in
-Pro). Install them once into a **clone** of
-Pro's Python environment; never into the default `arcgispro-py3`.
+FreeBoard's engine needs geopandas, pyogrio and rasterio, which ArcGIS Pro doesn't ship with (h5py,
+which reads HEC-RAS plan results, is already in Pro). Install them once into a **clone** of Pro's
+Python environment, never into the default `arcgispro-py3`.
 
 ## 1. Clone the environment
 
@@ -32,23 +31,23 @@ pip builds carry their own copy of GDAL and don't touch Pro's.
 
 ## 3. Add the toolbox
 
-In the Catalog pane: **Toolboxes → right-click → Add Toolbox**, then pick
-`arcgis/FreeBoard.pyt` from this repository. Keep the `.pyt` inside the
-repository folder: it loads the `freeboard_flood` engine from the folder above it.
+In the Catalog pane: **Toolboxes → right-click → Add Toolbox**, then pick `arcgis/FreeBoard.pyt`
+from this repository. Keep the `.pyt` inside the repository folder: it loads the `freeboard_flood`
+engine from the folder above it.
 
 ## 4. Run it
 
 The toolbox has two tools:
 
 * **Download National Data**: give a study area layer or HUC-12 codes and an output `.gpkg`.
-  It downloads NSI buildings, FEMA flood zones and flood elevations, Census block groups,
-  roads, streams, hospitals and schools (needs internet; a 50-square-mile watershed takes 5–15 minutes).
-  If a download is interrupted, run it again with the same output and it resumes.
-* **Run Flood Risk Assessment**: choose the study area and the flood input (depth rasters,
-  extent polygons, FEMA flood zones, or HEC-RAS plan results), add whichever exposure layers you have, and pick an
-  output `.gpkg`. Dollar loss and hospital access run when their inputs are there; turn them
-  off under *Stages*. Add the downloaded `streams` layer so road-stream crossings count as bridges. Results are added to the map; summary CSVs are written next to the
-  GeoPackage.
+  It downloads NSI buildings, FEMA flood zones and flood elevations, Census block groups, roads,
+  streams, hospitals and schools (needs internet; a 50-square-mile watershed takes 5–15 minutes). If a
+  download is interrupted, run it again with the same output and it resumes.
+* **Run Flood Risk Assessment**: choose the study area and the flood input (depth rasters, extent
+  polygons, FEMA flood zones, or HEC-RAS plan results), add whichever exposure layers you have, and
+  pick an output `.gpkg`. Dollar loss and hospital access run when their inputs are there; turn them
+  off under *Stages*. Add the downloaded `streams` layer so road-stream crossings count as bridges.
+  Results are added to the map; summary CSVs are written next to the GeoPackage.
 * For **HEC-RAS plan results**, add one row per event: the return period and the computed plan's
   `ProjectName.pNN.hdf`. Give the model's terrain raster (the `.tif` in its `Terrain` folder) as
   the ground elevation raster to match RAS Mapper exactly, or leave it blank to download USGS 3DEP.
@@ -57,8 +56,8 @@ The toolbox has two tools:
   profile runs as its own event.
 
 To check the install, run it first on the synthetic Cedar Fork Creek data in `sample_data/synthetic/`
-(a few seconds) and compare with the expected results in `sample_data/README.md`. Add the layer files in
-`sample_data/synthetic/arcgis_layers/` to see the data with its intended symbology.
+(a few seconds) and compare with the expected results in `sample_data/README.md`. Add the layer files
+in `sample_data/synthetic/arcgis_layers/` to see the data with its intended symbology.
 
 ## Troubleshooting
 

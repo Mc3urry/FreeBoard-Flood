@@ -255,8 +255,7 @@ def depth_at_points(ev, extent, points, cfg_flood, ground_ft=None, wse_ft=None, 
         return out
     if len(extent) == 0:
         return out
-    tree = shapely.STRtree(extent.geometry.values)
-    p_idx, z_idx = tree.query(points.geometry.values, predicate="intersects")
+    p_idx, z_idx = shapely.STRtree(extent.geometry.values).query(points.geometry.values, predicate="intersects")
     if len(p_idx) == 0:
         return out
     bfe = extent["STATIC_BFE"].to_numpy(dtype="float64")[z_idx]
@@ -369,6 +368,18 @@ def _surface(xy, z, pts):
         return np.full(len(pts), np.nan)
 
 
+def _zone_blobs(points, zones):
+    zgeoms = shapely.make_valid(zones.geometry.values)
+    ztree = shapely.STRtree(zgeoms)
+    za, zb = ztree.query(zgeoms, predicate="intersects")
+    comp = _components(len(zgeoms), za, zb)
+    p_i, p_z = ztree.query(points.geometry.values, predicate="intersects")
+    first = np.unique(p_i, return_index=True)[1]
+    pt_blob = np.full(len(points), -1)
+    pt_blob[p_i[first]] = comp[p_z[first]]
+    return ztree, comp, pt_blob
+
+
 def interpolate_wse(points, zones, lines, max_dist_ft=3000.0, spacing_ft=30.0):
     from .prepare import metres_per_unit
 
@@ -378,16 +389,9 @@ def interpolate_wse(points, zones, lines, max_dist_ft=3000.0, spacing_ft=30.0):
         return out
     if importlib.util.find_spec("scipy") is None:
         return _two_nearest(points, zones, lines, max_dist_ft)
-    zgeoms = shapely.make_valid(zones.geometry.values)
-    ztree = shapely.STRtree(zgeoms)
-    za, zb = ztree.query(zgeoms, predicate="intersects")
-    comp = _components(len(zgeoms), za, zb)
-    p_i, p_z = ztree.query(points.geometry.values, predicate="intersects")
-    if len(p_i) == 0:
+    ztree, comp, pt_blob = _zone_blobs(points, zones)
+    if (pt_blob < 0).all():
         return out
-    first = np.unique(p_i, return_index=True)[1]
-    pt_blob = np.full(n, -1)
-    pt_blob[p_i[first]] = comp[p_z[first]]
     l_i, l_z = ztree.query(lines.geometry.values, predicate="intersects")
     l_blob = comp[l_z]
     unit = metres_per_unit(points.crs)
@@ -418,16 +422,9 @@ def _two_nearest(points, zones, lines, max_dist_ft):
     out = np.full(n, np.nan)
     if n == 0 or len(lines) == 0 or len(zones) == 0:
         return out
-    zgeoms = shapely.make_valid(zones.geometry.values)
-    ztree = shapely.STRtree(zgeoms)
-    za, zb = ztree.query(zgeoms, predicate="intersects")
-    comp = _components(len(zgeoms), za, zb)
-    p_i, p_z = ztree.query(points.geometry.values, predicate="intersects")
-    if len(p_i) == 0:
+    ztree, comp, pt_blob = _zone_blobs(points, zones)
+    if (pt_blob < 0).all():
         return out
-    first = np.unique(p_i, return_index=True)[1]
-    pt_blob = np.full(n, -1)
-    pt_blob[p_i[first]] = comp[p_z[first]]
     l_i, l_z = ztree.query(lines.geometry.values, predicate="intersects")
     nb = int(comp.max()) + 1
     line_blob_keys = np.unique(l_i.astype(np.int64) * nb + comp[l_z])

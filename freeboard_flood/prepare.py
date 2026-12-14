@@ -68,7 +68,7 @@ def load_layer(src, area, crs, how, kind, log):
     if wrong.any():
         log.warning(f"Skipped {int(wrong.sum())} feature(s) in {src.label} that aren't {kind}s.")
         gdf = gdf[~wrong]
-    if how == "within" or how == "touch":
+    if how in ("within", "touch"):
         gdf = gdf[gdf.intersects(area)]
     elif how == "clip":
         gdf = gdf[gdf.intersects(area)].copy()

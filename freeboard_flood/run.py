@@ -310,8 +310,7 @@ def run(config, emit=None):
                 if br_f
                 else None
             )
-            hsrc = parse_source(hosp_spec, base)
-            hosp = load_layer(hsrc, network_area, crs, "within", "point", log)
+            hosp = load_layer(parse_source(hosp_spec, base), network_area, crs, "within", "point", log)
             if len(roads_net) == 0 or len(hosp) == 0:
                 log.warning("  No roads or no hospitals within reach of the study area: access skipped.")
             else:

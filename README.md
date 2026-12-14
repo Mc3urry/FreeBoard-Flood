@@ -5,7 +5,9 @@ command line.
 
 Give FreeBoard a study area and one or more flood scenarios. For each event it reports who and
 what is in the floodplain, what the flooding would cost, and who loses a dry road route to a
-hospital. Results are map layers and tables that open in either program.
+hospital. Results are map layers and tables that open in either program. It is built for floodplain
+managers, emergency planners and local government GIS staff who need to repeat a flood risk assessment
+for a new area, or rerun one when models or data change.
 
 ![Little Sugar Creek, Charlotte NC: 100-yr loss by building and hospital access](demo/figures/little_sugar_creek.png)
 
@@ -14,26 +16,6 @@ hospital. Results are map layers and tables that open in either program.
 | 1. Exposure | How many buildings, people, road miles, hospitals and schools are in each event's floodplain? | counts per event; `FB_EXP_*`, `FB_POP_*`, `FB_MI_*` fields |
 | 2. Loss | What would each event cost, and what is the expected annual loss? | dollars per event; `FB_DEPTH_*`, `FB_LOSS_*`, `FB_EAL` fields |
 | 3. Access | Who can't reach an open hospital on dry roads, and how much longer is everyone else's trip? | buildings and people cut off; `FB_HMI_*`, `FB_HCUT_*` fields |
-
-## Contents
-
-- [Who it's for](#who-its-for)
-- [Quick start](#quick-start)
-- [The two tools](#the-two-tools)
-- [Screenshots](#screenshots)
-- [How it works](#how-it-works)
-- [Limits](#limits)
-- [Sample data](#sample-data)
-- [Repository layout](#repository-layout)
-- [Tests](#tests)
-- [Data sources](#data-sources)
-- [Reference code and related work](#reference-code-and-related-work)
-- [License](#license)
-
-## Who it's for
-
-Floodplain managers, emergency planners and local government GIS staff who need to repeat a
-flood risk assessment for a new area, or rerun one when models or data change.
 
 ## Quick start
 
@@ -260,8 +242,8 @@ licenses/            licenses of code FreeBoard adapts (rivia, Apache 2.0)
 ```
 
 Requirements: Python 3.9+ with geopandas, shapely 2, pyogrio, rasterio, pyproj, numpy and
-pandas; h5py for HEC-RAS plans (already in ArcGIS Pro; 3.15.1 in QGIS, see qgis/SETUP.md); scipy if present (faster routing, and
-needed for the FEMA zone-edge estimate).
+pandas; h5py for HEC-RAS plans (already in ArcGIS Pro; 3.15.1 in QGIS, see qgis/SETUP.md); scipy if
+present (faster routing, and needed for the FEMA zone-edge estimate).
 
 ## Tests
 

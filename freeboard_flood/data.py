@@ -78,11 +78,9 @@ def read_vector(src, bbox=None):
         raise FreeBoardError(f"Couldn't read {src.label}: {exc}") from exc
     if gdf.crs is None:
         raise FreeBoardError(f"{src.label} has no coordinate system. Define its projection, then run again.")
-    gdf = gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty].copy()
-    return gdf
+    return gdf[gdf.geometry.notna() & ~gdf.geometry.is_empty].copy()
 
 
 def layer_crs(src):
     _check(src)
-    info = pyogrio.read_info(src.path, layer=src.layer)
-    return info["crs"]
+    return pyogrio.read_info(src.path, layer=src.layer)["crs"]

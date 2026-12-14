@@ -9,6 +9,17 @@ FLOOD_TYPES = ["Depth rasters", "Flood extent polygons", "FEMA flood zones", "HE
 RESULT_LAYERS = ("flood_extents", "roads", "buildings", "facilities_hospitals", "facilities_schools", "block_groups")
 
 
+def _param(label, name, datatype, required=False, output=False, **kw):
+    return arcpy.Parameter(
+        displayName=label,
+        name=name,
+        datatype=datatype,
+        parameterType="Required" if required else "Optional",
+        direction="Output" if output else "Input",
+        **kw,
+    )
+
+
 class Toolbox:
     def __init__(self):
         self.label = "FreeBoard"
@@ -27,255 +38,93 @@ class RunAssessment:
         self.canRunInBackground = True
 
     def getParameterInfo(self):
-        area = arcpy.Parameter(
-            displayName="Study area boundary",
-            name="study_area",
-            datatype="GPFeatureLayer",
-            parameterType="Required",
-            direction="Input",
-        )
+        area = _param("Study area boundary", "study_area", "GPFeatureLayer", required=True)
         area.filter.list = ["Polygon"]
 
-        ftype = arcpy.Parameter(
-            displayName="Flood input type",
-            name="flood_input",
-            datatype="GPString",
-            parameterType="Required",
-            direction="Input",
-        )
+        ftype = _param("Flood input type", "flood_input", "GPString", required=True)
         ftype.filter.type = "ValueList"
         ftype.filter.list = FLOOD_TYPES
         ftype.value = FLOOD_TYPES[0]
 
-        ev_r = arcpy.Parameter(
-            displayName="Flood events (depth rasters)",
-            name="events_rasters",
-            datatype="GPValueTable",
-            parameterType="Optional",
-            direction="Input",
-        )
+        ev_r = _param("Flood events (depth rasters)", "events_rasters", "GPValueTable")
         ev_r.columns = [
             ["GPDouble", "Return period (yr)"],
             ["GPRasterLayer", "Depth raster"],
             ["GPString", "Event name (optional)"],
         ]
 
-        ev_p = arcpy.Parameter(
-            displayName="Flood events (extent polygons)",
-            name="events_extents",
-            datatype="GPValueTable",
-            parameterType="Optional",
-            direction="Input",
-        )
+        ev_p = _param("Flood events (extent polygons)", "events_extents", "GPValueTable")
         ev_p.columns = [
             ["GPDouble", "Return period (yr)"],
             ["GPFeatureLayer", "Flood extent"],
             ["GPString", "Event name (optional)"],
         ]
 
-        ev_h = arcpy.Parameter(
-            displayName="Flood events (HEC-RAS plans)",
-            name="events_hecras",
-            datatype="GPValueTable",
-            parameterType="Optional",
-            direction="Input",
-        )
+        ev_h = _param("Flood events (HEC-RAS plans)", "events_hecras", "GPValueTable")
         ev_h.columns = [
             ["GPDouble", "Return period (yr)"],
             ["DEFile", "Plan results (.pNN.hdf)"],
             ["GPString", "Event name (optional)"],
         ]
 
-        fema = arcpy.Parameter(
-            displayName="FEMA flood zones (S_FLD_HAZ_AR)",
-            name="fema_zones",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-        )
+        fema = _param("FEMA flood zones (S_FLD_HAZ_AR)", "fema_zones", "GPFeatureLayer")
         fema.filter.list = ["Polygon"]
-        wse = arcpy.Parameter(
-            displayName="FEMA cross-sections / BFE lines (optional)",
-            name="fema_wse",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            multiValue=True,
-        )
+        wse = _param("FEMA cross-sections / BFE lines (optional)", "fema_wse", "GPFeatureLayer", multiValue=True)
         wse.filter.list = ["Polyline"]
-        dem = arcpy.Parameter(
-            displayName="Ground elevation raster (optional)",
-            name="ground_dem",
-            datatype="GPRasterLayer",
-            parameterType="Optional",
-            direction="Input",
-        )
-        gunits = arcpy.Parameter(
-            displayName="Ground elevation units",
-            name="ground_units",
-            datatype="GPString",
-            parameterType="Optional",
-            direction="Input",
-        )
+        dem = _param("Ground elevation raster (optional)", "ground_dem", "GPRasterLayer")
+        gunits = _param("Ground elevation units", "ground_units", "GPString")
         gunits.filter.type = "ValueList"
         gunits.filter.list = ["feet", "meters"]
         gunits.value = "feet"
-        hcrs = arcpy.Parameter(
-            displayName="HEC-RAS model coordinate system (only if the plan doesn't record one)",
-            name="hecras_crs",
-            datatype="GPCoordinateSystem",
-            parameterType="Optional",
-            direction="Input",
+        hcrs = _param(
+            "HEC-RAS model coordinate system (only if the plan doesn't record one)", "hecras_crs", "GPCoordinateSystem"
         )
 
-        units = arcpy.Parameter(
-            displayName="Depth units",
-            name="depth_units",
-            datatype="GPString",
-            parameterType="Optional",
-            direction="Input",
-        )
+        units = _param("Depth units", "depth_units", "GPString")
         units.filter.type = "ValueList"
         units.filter.list = ["feet", "meters"]
         units.value = "feet"
 
-        mind = arcpy.Parameter(
-            displayName="Minimum depth counted as flooded (ft)",
-            name="min_depth_ft",
-            datatype="GPDouble",
-            parameterType="Optional",
-            direction="Input",
-        )
+        mind = _param("Minimum depth counted as flooded (ft)", "min_depth_ft", "GPDouble")
         mind.value = 1.0
 
         cat = "Exposure layers"
-        bld = arcpy.Parameter(
-            displayName="Buildings (points)",
-            name="buildings",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        bld = _param("Buildings (points)", "buildings", "GPFeatureLayer", category=cat)
         bld.filter.list = ["Point", "Multipoint"]
-        bg = arcpy.Parameter(
-            displayName="Census block groups",
-            name="block_groups",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        bg = _param("Census block groups", "block_groups", "GPFeatureLayer", category=cat)
         bg.filter.list = ["Polygon"]
-        popf = arcpy.Parameter(
-            displayName="Population field (leave blank to detect)",
-            name="population_field",
-            datatype="Field",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        popf = _param("Population field (leave blank to detect)", "population_field", "Field", category=cat)
         popf.parameterDependencies = [bg.name]
         popf.filter.list = ["Short", "Long", "Double", "Float", "BigInteger"]
-        roads = arcpy.Parameter(
-            displayName="Roads",
-            name="roads",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        roads = _param("Roads", "roads", "GPFeatureLayer", category=cat)
         roads.filter.list = ["Polyline"]
-        streams = arcpy.Parameter(
-            displayName="Streams (for bridges)",
-            name="streams",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        streams = _param("Streams (for bridges)", "streams", "GPFeatureLayer", category=cat)
         streams.filter.list = ["Polyline"]
-        hosp = arcpy.Parameter(
-            displayName="Hospitals",
-            name="hospitals",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        hosp = _param("Hospitals", "hospitals", "GPFeatureLayer", category=cat)
         hosp.filter.list = ["Point"]
-        sch = arcpy.Parameter(
-            displayName="Schools",
-            name="schools",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        sch = _param("Schools", "schools", "GPFeatureLayer", category=cat)
         sch.filter.list = ["Point"]
 
         cat = "Stages"
-        run_loss = arcpy.Parameter(
-            displayName="Estimate dollar loss",
-            name="run_loss",
-            datatype="GPBoolean",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        run_loss = _param("Estimate dollar loss", "run_loss", "GPBoolean", category=cat)
         run_loss.value = True
-        run_access = arcpy.Parameter(
-            displayName="Analyze hospital access",
-            name="run_access",
-            datatype="GPBoolean",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        run_access = _param("Analyze hospital access", "run_access", "GPBoolean", category=cat)
         run_access.value = True
-        buf = arcpy.Parameter(
-            displayName="Road network reach beyond the study area (mi)",
-            name="buffer_mi",
-            datatype="GPDouble",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        buf = _param("Road network reach beyond the study area (mi)", "buffer_mi", "GPDouble", category=cat)
         buf.value = 3.0
-        mcl = arcpy.Parameter(
-            displayName="Road closure length (ft of a block under water)",
-            name="min_closure_ft",
-            datatype="GPDouble",
-            parameterType="Optional",
-            direction="Input",
-            category=cat,
-        )
+        mcl = _param("Road closure length (ft of a block under water)", "min_closure_ft", "GPDouble", category=cat)
         mcl.value = 100.0
 
-        crs = arcpy.Parameter(
-            displayName="Working coordinate system (blank = local UTM zone)",
-            name="output_crs",
-            datatype="GPCoordinateSystem",
-            parameterType="Optional",
-            direction="Input",
+        crs = _param(
+            "Working coordinate system (blank = local UTM zone)",
+            "output_crs",
+            "GPCoordinateSystem",
             category="Automatic handling",
         )
 
-        out = arcpy.Parameter(
-            displayName="Output GeoPackage",
-            name="output_gpkg",
-            datatype="DEFile",
-            parameterType="Required",
-            direction="Output",
-        )
+        out = _param("Output GeoPackage", "output_gpkg", "DEFile", required=True, output=True)
         out.filter.list = ["gpkg"]
-        add = arcpy.Parameter(
-            displayName="Add results to the map",
-            name="add_to_map",
-            datatype="GPBoolean",
-            parameterType="Optional",
-            direction="Input",
-        )
+        add = _param("Add results to the map", "add_to_map", "GPBoolean")
         add.value = True
         return [
             area,
@@ -464,55 +313,18 @@ class DownloadNationalData:
         self.canRunInBackground = True
 
     def getParameterInfo(self):
-        area = arcpy.Parameter(
-            displayName="Study area boundary",
-            name="dl_study_area",
-            datatype="GPFeatureLayer",
-            parameterType="Optional",
-            direction="Input",
-        )
+        area = _param("Study area boundary", "dl_study_area", "GPFeatureLayer")
         area.filter.list = ["Polygon"]
-        huc = arcpy.Parameter(
-            displayName="Or HUC-12 watershed code(s)",
-            name="dl_huc12",
-            datatype="GPString",
-            parameterType="Optional",
-            direction="Input",
-        )
-        data = arcpy.Parameter(
-            displayName="Datasets",
-            name="dl_datasets",
-            datatype="GPString",
-            parameterType="Required",
-            direction="Input",
-            multiValue=True,
-        )
+        huc = _param("Or HUC-12 watershed code(s)", "dl_huc12", "GPString")
+        data = _param("Datasets", "dl_datasets", "GPString", required=True, multiValue=True)
         data.filter.type = "ValueList"
         data.filter.list = [label for _, label in self.DATASETS]
         data.value = [label for _, label in self.DATASETS]
-        buf = arcpy.Parameter(
-            displayName="Roads and hospitals reach beyond the study area (mi)",
-            name="dl_buffer_mi",
-            datatype="GPDouble",
-            parameterType="Optional",
-            direction="Input",
-        )
+        buf = _param("Roads and hospitals reach beyond the study area (mi)", "dl_buffer_mi", "GPDouble")
         buf.value = 3.0
-        out = arcpy.Parameter(
-            displayName="Output GeoPackage",
-            name="dl_output",
-            datatype="DEFile",
-            parameterType="Required",
-            direction="Output",
-        )
+        out = _param("Output GeoPackage", "dl_output", "DEFile", required=True, output=True)
         out.filter.list = ["gpkg"]
-        add = arcpy.Parameter(
-            displayName="Add the layers to the map",
-            name="dl_add_to_map",
-            datatype="GPBoolean",
-            parameterType="Optional",
-            direction="Input",
-        )
+        add = _param("Add the layers to the map", "dl_add_to_map", "GPBoolean")
         add.value = True
         return [area, huc, data, buf, out, add]
 
@@ -583,10 +395,8 @@ class DownloadNationalData:
 
 
 def _repo_candidates():
-    found = []
-    for f in (globals().get("__file__"), _repo_candidates.__code__.co_filename):
-        if f:
-            found.append(os.path.dirname(os.path.dirname(os.path.abspath(f))))
+    files = (globals().get("__file__"), _repo_candidates.__code__.co_filename)
+    found = [os.path.dirname(os.path.dirname(os.path.abspath(f))) for f in files if f]
     if os.environ.get("FREEBOARD_HOME"):
         found.append(os.environ["FREEBOARD_HOME"])
     return list(dict.fromkeys(found))
